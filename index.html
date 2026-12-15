@@ -1,10 +1,10 @@
 <!DOCTYPE html>
 <html lang="es"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#7c5cff"><link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#ec4899"><link rel="manifest" href="manifest.webmanifest">
 <title>EstefiG</title>
 <style>
-:root{--p:#7c5cff;--bg:#faf7ff;--card:#fff;--tx:#241b3a;--mu:#7d7596;--ok:#2fb67c}
+:root{--p:#ec4899;--bg:#fff1f8;--card:#fff;--tx:#3d1230;--mu:#a0708a;--ok:#2fb67c}
 *{box-sizing:border-box}body{margin:0;font:16px system-ui,sans-serif;background:var(--bg);color:var(--tx);padding-bottom:90px}
 header{background:var(--p);color:#fff;padding:18px 16px 22px;border-radius:0 0 24px 24px}
 .nav{display:flex;justify-content:space-between;align-items:center}
@@ -16,7 +16,7 @@ h1{font-size:18px;margin:0;text-transform:capitalize}
 ul{list-style:none;margin:14px 12px;padding:0}
 li{display:flex;align-items:center;gap:12px;background:var(--card);border-radius:16px;padding:14px;margin-bottom:8px;box-shadow:0 1px 3px #0001}
 li.now{outline:2px solid var(--p)}li.done{opacity:.55}li.done .t{text-decoration:line-through}
-.box{flex:none;width:28px;height:28px;border-radius:50%;border:2px solid #cbc3e6;display:grid;place-items:center;color:#fff;font-size:16px}
+.box{flex:none;width:28px;height:28px;border-radius:50%;border:2px solid #f5bcd9;display:grid;place-items:center;color:#fff;font-size:16px}
 li.done .box{background:var(--ok);border-color:var(--ok)}
 .h{font-size:12px;color:var(--mu)}.t{font-size:15px}
 #msg{text-align:center;color:var(--mu);font-size:13px;margin:8px}
@@ -27,12 +27,12 @@ li.done .box{background:var(--ok);border-color:var(--ok)}
 .set,.lbl{display:grid;grid-template-columns:22px 1fr 1fr 1fr 38px;gap:6px;align-items:center}
 .set{margin-bottom:6px}.set span{color:var(--mu);font-size:13px}
 .lbl{font-size:11px;color:var(--mu);text-align:center;margin-bottom:4px}
-.tick{width:36px;height:36px;border-radius:50%;border:2px solid #cbc3e6;background:#fff;color:transparent;font-size:16px;padding:0}
+.tick{width:36px;height:36px;border-radius:50%;border:2px solid #f5bcd9;background:#fff;color:transparent;font-size:16px;padding:0}
 .tick.on{background:var(--ok);border-color:var(--ok);color:#fff}
 .sum{font-size:14px;margin:4px 0;color:#1f8a5c}
-select{width:100%;padding:9px 2px;border:1px solid #cbc3e6;border-radius:10px;font-size:13px;background:#fff;color:var(--tx)}
+select{width:100%;padding:9px 2px;border:1px solid #f5bcd9;border-radius:10px;font-size:13px;background:#fff;color:var(--tx)}
 .cg input{margin-top:4px}
-input{width:100%;padding:10px 6px;border:1px solid #cbc3e6;border-radius:10px;font-size:16px;text-align:center;background:#fff;color:var(--tx)}
+input{width:100%;padding:10px 6px;border:1px solid #f5bcd9;border-radius:10px;font-size:16px;text-align:center;background:#fff;color:var(--tx)}
 .prev{font-size:12px;color:var(--mu);margin-bottom:8px}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.grid label{font-size:12px;color:var(--mu)}
 .btn{background:var(--p);color:#fff;border:0;padding:12px 20px;border-radius:12px;font-size:16px;width:100%;margin-top:10px}
@@ -43,23 +43,24 @@ table{width:100%;border-collapse:collapse;font-size:12px}td,th{padding:6px 4px;b
 #cfg label{display:block;font-size:13px;color:var(--mu);margin-top:14px}#cfg input{margin-top:6px;text-align:left;padding:12px}
 .link{background:none;border:0;color:var(--mu);font-size:13px;margin-top:14px;text-decoration:underline}
 .gear{background:none;border:0;color:var(--mu);display:block;margin:20px auto;font-size:13px}
-nav.tabs{position:fixed;bottom:0;left:0;right:0;display:flex;background:#fff;border-top:1px solid #e6e0f5;padding-bottom:env(safe-area-inset-bottom)}
+nav.tabs{position:fixed;bottom:0;left:0;right:0;display:flex;background:#fff;border-top:1px solid #f9d3e6;padding-bottom:env(safe-area-inset-bottom)}
 nav.tabs button{flex:1;background:none;border:0;padding:12px 0;font-size:13px;color:var(--mu)}
 nav.tabs button.on{color:var(--p);font-weight:700}nav.tabs b{display:block;font-size:20px}
 .sec{margin:16px 14px 0;font-weight:700;color:var(--p)}
-.row{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid #f0ecf8}.row:last-child{border:0}
+.row{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid #fbe0ee}.row:last-child{border:0}
 .row .k{flex:none;width:76px;font-size:12px;color:var(--mu)}.row .v{flex:1;font-size:14px}
 .hugo{font-size:11px;background:#ffe9f0;color:#c2335f;border-radius:8px;padding:1px 6px;margin-left:4px}
 .chip{flex:none;border:0;border-radius:10px;padding:6px 10px;font-size:12px;background:#eee;color:var(--tx)}
 .chip.Pedido,.chip.En.proceso{background:#fff1c9}.chip.Tengo,.chip.Hecho{background:#d4f3e5;color:#1f8a5c}
 .add{display:flex;gap:6px;margin-top:10px}.add input{text-align:left}.add button{flex:none;width:auto;margin:0;padding:0 16px}
 .seg{display:flex;gap:6px;margin:12px 12px 0;overflow-x:auto}.seg button{flex:none;border:1px solid var(--p);background:#fff;color:var(--p);border-radius:20px;padding:7px 14px;font-size:13px}.seg button.on{background:var(--p);color:#fff}
-.tp{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;margin-bottom:10px}.tp button{border:1px solid #cbc3e6;background:#fff;border-radius:10px;padding:8px 0;font-size:11px;color:var(--tx)}.tp button.on{background:var(--p);color:#fff;border-color:var(--p)}
+.tp{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;margin-bottom:10px}.tp button{border:1px solid #f5bcd9;background:#fff;border-radius:10px;padding:8px 0;font-size:11px;color:var(--tx)}.tp button.on{background:var(--p);color:#fff;border-color:var(--p)}
 .fld{margin-top:8px}.fld label{font-size:12px;color:var(--mu);display:block}.fld input,.fld select{text-align:left;padding:10px 8px;font-size:15px}
 .amt{font-size:22px!important;font-weight:700;text-align:center!important}.neg{color:#c0392b}.pos{color:#1f8a5c}
-.guia details{border-bottom:1px solid #f0ecf8;padding:6px 0}.guia summary{font-weight:600;font-size:15px;padding:6px 0;cursor:pointer}.guia p{font-size:13px;color:#4a4163;margin:6px 0;line-height:1.45}
+.guia details{border-bottom:1px solid #fbe0ee;padding:6px 0}.guia summary{font-weight:600;font-size:15px;padding:6px 0;cursor:pointer}.guia p{font-size:13px;color:#6b3a56;margin:6px 0;line-height:1.45}
 .gt td,.gt th{text-align:left;font-size:12px;vertical-align:top;padding:6px 4px}.gt th{color:var(--mu)}
 nav.tabs button{font-size:11px!important}nav.tabs b{font-size:19px!important}
+select.chip{width:auto;max-width:125px;border:0;padding:7px 8px;font-size:13px;font-weight:600;border-radius:10px}
 </style></head><body>
 <div id="cfg"><h1>EstefiG</h1><div class="o">Iniciar sesión</div>
 <p id="cfgmsg" style="color:#c0392b"></p>
@@ -76,7 +77,7 @@ nav.tabs button{font-size:11px!important}nav.tabs b{font-size:19px!important}
 <div class="hdr2" id="hdr2"></div></header>
 <div id="msg"></div><div id="view"></div>
 <button class="gear" onclick="logout()">⎋ Cerrar sesión</button>
-<nav class="tabs"><button id="t-ini" onclick="go('ini')"><b>🏠</b>Inicio</button><button id="t-hoy" onclick="go('hoy')"><b>✅</b>Hoy</button><button id="t-ent" onclick="go('ent')"><b>🏋️</b>Entreno</button><button id="t-med" onclick="go('med')"><b>📏</b>Medidas</button><button id="t-com" onclick="go('com')"><b>🍽️</b>Comida</button><button id="t-fin" onclick="go('fin')"><b>💰</b>Plata</button></nav>
+<nav class="tabs"><button id="t-ini" onclick="go('ini')"><b>🏠</b>Inicio</button><button id="t-hoy" onclick="go('hoy')"><b>✅</b>Hoy</button><button id="t-ent" onclick="go('ent')"><b>🏋️</b>Entreno</button><button id="t-med" onclick="go('med')"><b>📏</b>Medidas</button><button id="t-com" onclick="go('com')"><b>🍽️</b>Comida</button><button id="t-fin" onclick="go('fin')"><b>💰</b>Finanzas</button></nav>
 </div>
 <script>
 // OJO: no usar localStorage.key (choca con el método nativo key()); siempre getItem/setItem.
@@ -105,7 +106,7 @@ function go(t){tab=t;load()}
 function pend(){if(queue.length)$('msg').textContent='⏳ '+queue.length+' cambio(s) por sincronizar'}
 function enqueue(p){p.ts=new Date().toISOString();queue.push({p});P('q',JSON.stringify(queue));pend();flush()}
 async function flush(){if(busy)return;busy=true;
-  try{let sent=0;while(queue.length){const r=await api(queue[0].p);if(r.error){if(bad(r.error))return;throw r.error}queue.shift();sent++;P('q',JSON.stringify(queue))}
+  try{let sent=0;while(queue.length){const r=await api(queue[0].p);if(r.error){if(bad(r.error))return;if(/lock|too many|timed out|Service invoked/i.test(r.error))throw r.error;const f=queue.shift();P('q',JSON.stringify(queue));$('msg').textContent='⚠ No se pudo guardar ('+(f.p.action)+'): '+r.error;continue}queue.shift();sent++;P('q',JSON.stringify(queue))}
     if($('msg').textContent.startsWith('⏳'))$('msg').textContent='✓ Todo sincronizado';
     if(sent&&tab==='fin'){busy=false;loadFin()}}
   catch(e){}finally{busy=false}}
@@ -164,10 +165,11 @@ function drawIni(){
   else r.push(['ent','🏋️','Entreno','—',null]);
   if(I.menu){const its2=I.menu.items||[],n=its2.filter(x=>(I.menu.reg||{})[x.comida]).length;r.push(['com','🍽️','Comida',its2.length?`${n} de ${its2.length} comidas marcadas`:'Sin menú cargado para este día',its2.length?Math.round(100*n/its2.length):null])}else r.push(['com','🍽️','Comida','—',null]);
   if(I.fd){const f=I.fd.filas||[],s=t=>f.filter(x=>x.tipo===t).reduce((a,x)=>a+x.cop,0);
-    r.push(['fin','💰','Plata',f.length?`Gastos ${cop(s('Gasto'))} · Ingresos ${cop(s('Ingreso'))} · Reintegros ${cop(s('Reintegro'))} · Ahorro ${cop(s('Ahorro'))} · ${f.length} movimiento(s)`:'Sin movimientos registrados este día',null])}else r.push(['fin','💰','Plata','—',null]);
+    r.push(['fin','💰','Finanzas',f.length?`Gastos ${cop(s('Gasto'))} · Ingresos ${cop(s('Ingreso'))} · Reintegros ${cop(s('Reintegro'))} · Ahorro ${cop(s('Ahorro'))} · ${f.length} movimiento(s)`:'Sin movimientos registrados este día',null])}else r.push(['fin','💰','Finanzas','—',null]);
   if(I.meds){const m=I.meds.filas.find(x=>x.fecha===day);r.push(['med','📏','Medidas',m?`Registradas${m.peso!==''?' · '+m.peso+' kg':''}${m.cintura!==''?' · cintura '+m.cintura+' cm':''}`:'Sin medición este día',null])}else r.push(['med','📏','Medidas','—',null]);
+  const cmI=cierreMes(),cierreH=cmI?`<div class="card" style="background:#fde4f1" onclick="go('fin')"><b>🔒 Hoy toca el cierre de ${cmI}</b><div class="o">Entra a Finanzas y escribe el saldo real de cada cuenta.</div></div>`:'';
   const q=queue.length?`<div class="o" style="margin:8px 14px 0">⏳ ${queue.length} cambio(s) por sincronizar</div>`:'';
-  $('view').innerHTML=`<div class="sec">Resumen del día</div><div class="card">`+r.map(([t,ic,n,tx,p])=>`<div class="row" onclick="go('${t}')"><div class="k" style="width:90px;font-size:14px;color:var(--tx)">${ic} ${n}</div><div class="v" style="font-size:13px">${esc(tx)}${p!==null?`<div style="background:#efeafa;border-radius:6px;height:6px;margin-top:5px"><div style="width:${p}%;background:var(--ok);height:6px;border-radius:6px"></div></div>`:''}</div></div>`).join('')+`</div>${q}<div class="o" style="margin:6px 14px">Cambia el día con las flechas de arriba. Toca una fila para abrir esa pestaña.</div>`+GUIA;
+  $('view').innerHTML=cierreH+`<div class="sec">Resumen del día</div><div class="card">`+r.map(([t,ic,n,tx,p])=>`<div class="row" onclick="go('${t}')"><div class="k" style="width:90px;font-size:14px;color:var(--tx)">${ic} ${n}</div><div class="v" style="font-size:13px">${esc(tx)}${p!==null?`<div style="background:#fde4f1;border-radius:6px;height:6px;margin-top:5px"><div style="width:${p}%;background:var(--ok);height:6px;border-radius:6px"></div></div>`:''}</div></div>`).join('')+`</div>${q}<div class="o" style="margin:6px 14px">Cambia el día con las flechas de arriba. Toca una fila para abrir esa pestaña.</div>`+GUIA;
 }
 const GUIA=`<div class="sec">Cómo usar EstefiG</div><div class="card guia">
 <details open><summary>Lo básico</summary><p>EstefiG guarda todo en tus Google Sheets (EstefiG_Datos y Finanzas_Estefania). Cada pestaña de abajo hace una cosa. Las flechas de arriba cambian el día que estás viendo, y tocar la fecha vuelve a hoy.</p>
@@ -175,9 +177,9 @@ const GUIA=`<div class="sec">Cómo usar EstefiG</div><div class="card guia">
 <details><summary>✅ Hoy (checklist)</summary><p>Muestra todos los eventos de tu Google Calendar de ese día. Toca uno para marcarlo como hecho; el círculo de arriba muestra el % del día.</p></details>
 <details><summary>🏋️ Entreno</summary><p>Registrar: por cada ejercicio escribe carga (kg, sin peso, banda o kg + banda), reps y RIR, marca ✓ cada serie y pulsa Registrar. En ejercicios por lado, anota las reps del lado débil. «+ Serie extra» agrega una serie. Editar corrige después.</p><p>Progreso: gráficas por ejercicio con la meta +10% en hip thrust, sentadilla y peso muerto rumano. Con 1 o 2 sesiones se ven casi vacías; es normal.</p></details>
 <details><summary>📏 Medidas</summary><p>Cada 2 semanas, domingo en ayunas, mismo punto de la cinta. Mide los dos lados en muslo, pantorrilla y brazo. En Gráficas ves cada medida en el tiempo con su meta.</p></details>
-<details><summary>🍽️ Comida</summary><p>Menú del día: toca una comida para marcarla como comida. En el desayuno elige o escribe cuál comiste. Mercado: toca el estado de cada ítem (Falta → Pedido → Tengo) o agrega uno. Prep: las 4 preparaciones (Pendiente → En proceso → Hecho). El menú, el mercado y el prep de cada semana los carga la skill de prep meal.</p></details>
-<details open><summary>💰 Plata: registrar un movimiento</summary>
-<p>Todo se registra en <b>✍️ Registrar</b>: elige el tipo, escribe el monto, la categoría y las cuentas, y guarda. Se agrega una fila a MOVIMIENTOS de tu Excel y de ahí se calculan el mes, el resumen y el histórico. <b>Nunca escribas en las columnas Mes y COP final</b>: son fórmulas.</p>
+<details><summary>🍽️ Comida</summary><p>Menú del día: toca una comida para marcarla como comida. En el desayuno elige o escribe cuál comiste. Mercado: elige el estado de cada ítem en su menú (Falta, Pedido, Tengo) o agrega uno. Prep: las 4 preparaciones (Pendiente, En proceso, Hecho). El menú, el mercado y el prep de cada semana los carga la skill de prep meal.</p></details>
+<details open><summary>💰 Finanzas: registrar un movimiento</summary>
+<p>Todo se registra en <b>✍️ Registrar</b>: elige el tipo, escribe el monto, la categoría y las cuentas, y guarda. Se agrega una fila a MOVIMIENTOS de tu Excel y de ahí se calculan el mes (sale solo de la fecha), el resumen y el histórico. Si escribes directo en el Excel, no toques las columnas Mes y COP final: son fórmulas.</p>
 <table class="gt"><tr><th>Si pasó esto…</th><th>Tipo y campos</th></tr>
 <tr><td>Compré algo con débito, Nequi o efectivo</td><td><b>Gasto</b>. «Sale de» = esa cuenta</td></tr>
 <tr><td>Compré con la tarjeta de crédito</td><td><b>Gasto</b>. «Sale de» = TC Nu (deuda)</td></tr>
@@ -189,11 +191,12 @@ const GUIA=`<div class="sec">Cómo usar EstefiG</div><div class="card guia">
 <tr><td>Moví plata entre mis cuentas</td><td><b>Traslado</b>: «Sale de» y «Entra a». No suma ni resta</td></tr>
 <tr><td>Saqué efectivo</td><td><b>Traslado</b> hacia Efectivo; luego cada compra en efectivo es un Gasto desde Efectivo</td></tr>
 <tr><td>Gasté en algo que no está en el plan</td><td><b>Gasto</b> y escribe una categoría nueva. Cuenta en «Gastos fuera del plan»</td></tr>
-<tr><td>El movimiento es de otro mes</td><td>Llena «Mes contable» (AAAAMM)</td></tr></table>
+<tr><td>El movimiento es de otro mes</td><td>Pon la <b>fecha</b> de ese movimiento: el mes contable sale solo de la fecha</td></tr></table>
+<p><b>Me equivoqué</b>: en «Últimos movimientos» toca ✏️ en el movimiento, corrígelo y pulsa «Guardar cambios», o elige «🗑️ Eliminar». Se modifica directo la fila de MOVIMIENTOS. Eliminar deja esa fila vacía (no mueve las demás).</p>
 <p><b>Préstamos</b> (🤝 Por cobrar): si prestaste plata, en «Me deben» agrega quién, concepto, monto y la cuenta de donde salió; la app la mueve a la cuenta «Por cobrar» sin contarla como gasto. Cuando te la devuelvan, toca <b>Cobrar</b> y elige «Devolución de un préstamo». Si era un gasto tuyo que alguien te reintegra, elige «Reintegro» y la categoría. En «Yo debo», «Pagué» solo baja la deuda en la lista: el pago real, regístralo como Gasto.</p>
 <p><b>Ver cómo vas</b>: 📊 Mes muestra plan vs real y el semáforo; 📈 Gráficas, ingresos/gastos/ahorro por mes, patrimonio y gasto por categoría.</p>
-<p><b>Cierre de mes</b> (🔒): el último día del mes (hay un evento en tu Calendar, 8 PM) escribe el saldo real de cada cuenta tal como lo ves en su app (USD en dólares). La «diferencia» debe quedar en 0 o explicada. Antes, copia la pestaña del mes nuevo en el Excel (nombre AAAA-MM) para que Mes y Cierre funcionen.</p>
-<p><b>Límites</b>: la app no se conecta con tus bancos, así que cada movimiento lo escribes tú. <b>No puede editar ni borrar un movimiento</b>: si te equivocas, corrige o borra la fila directamente en MOVIMIENTOS del Excel. Guarda cada movimiento una sola vez y revisa los «Últimos movimientos» antes de repetir.</p></details>
+<p><b>Cierre de mes</b> (🔒): solo aparece el <b>último día del mes</b> (y los 3 primeros días del siguiente, por si te atrasas) como una tarjeta rosada arriba en Finanzas. Hay un evento en tu Calendar a las 8 PM. Escribe el saldo real de cada cuenta tal como lo ves en su app (USD en dólares). La «diferencia» debe quedar en 0 o explicada. Antes, copia la pestaña del mes nuevo en el Excel (nombre AAAA-MM) para que Mes y Cierre funcionen.</p>
+<p><b>Límites</b>: la app no se conecta con tus bancos, así que cada movimiento lo escribes tú. Solo puedes editar o eliminar los últimos 25 movimientos; para uno más viejo, hazlo en el Excel. Revisa «Últimos movimientos» antes de repetir un registro.</p></details>
 <details><summary>Si algo falla</summary><p>«Clave incorrecta»: revisa mayúsculas, o usa el ojito 👁️. Error en Mes o Cierre: falta la pestaña del mes en el Excel. Pestaña que no actualiza: cierra la app del todo y ábrela. Cambios nuevos en el código: pegar Code.gs en Apps Script y crear Nueva versión.</p></details></div>`;
 // ---------- Alimentación ----------
 const CIC={mer:['Falta','Pedido','Tengo'],prep:['Pendiente','En proceso','Hecho']},ORD=['Desayuno','Almuerzo','Cena','Snack'];
@@ -215,15 +218,15 @@ function drawCom(){
   h+='</div><div class="sec">Mercado'+(com.mer.semana?' · semana '+esc(com.mer.semana.slice(5)):'')+'</div><div class="card">';
   const c=k=>com.mer.items.filter(x=>x.estado===k).length;
   h+=`<div class="o">Tengo ${c('Tengo')} · Pedido ${c('Pedido')} · Falta ${c('Falta')}. Toca el estado para cambiarlo.</div>`;
-  h+=com.mer.items.map((x,n)=>`<div class="row"><div class="v">${esc(x.item)}</div><button class="chip ${x.estado}" onclick="cyc('mer',${n})">${x.estado}</button></div>`).join('');
+  h+=com.mer.items.map((x,n)=>`<div class="row"><div class="v">${esc(x.item)}</div><select class="chip ${x.estado}" aria-label="Estado de ${esc(x.item)}" onchange="setEst('mer',${n},this.value)">${CIC.mer.map(o=>`<option${o===x.estado?' selected':''}>${o}</option>`).join('')}</select></div>`).join('');
   h+='<div class="add"><input id="nm" placeholder="Agregar ítem"><button class="btn" onclick="addMer()">+</button></div></div>';
   h+='<div class="sec">Prep meal'+(com.prep.semana?' · semana '+esc(com.prep.semana.slice(5)):'')+'</div><div class="card">';
-  h+=com.prep.items.length?com.prep.items.map((x,n)=>`<div class="row"><div class="v">${x.orden}. ${esc(x.paso)}</div><button class="chip ${x.estado}" onclick="cyc('prep',${n})">${x.estado}</button></div>`).join(''):'<div class="o">Sin prep cargado.</div>';
+  h+=com.prep.items.length?com.prep.items.map((x,n)=>`<div class="row"><div class="v">${x.orden}. ${esc(x.paso)}</div><select class="chip ${x.estado}" aria-label="Estado del paso ${x.orden}" onchange="setEst('prep',${n},this.value)">${CIC.prep.map(o=>`<option${o===x.estado?' selected':''}>${o}</option>`).join('')}</select></div>`).join(''):'<div class="o">Sin prep cargado.</div>';
   $('view').innerHTML=h+'</div>';
 }
 let cur=[];function tgl(n){const i=cur[n];regCom(i.comida,com.menu.reg[i.comida]?'':i.plato)}
 function regCom(comida,texto){if(texto)com.menu.reg[comida]=texto;else delete com.menu.reg[comida];cacheCom();drawCom();enqueue({action:'comida',date:day,comida,texto})}
-function cyc(k,n){const x=com[k].items[n],o=CIC[k],e=o[(o.indexOf(x.estado)+1)%3];x.estado=e;cacheCom();drawCom();
+function setEst(k,n,e){const x=com[k].items[n];x.estado=e;cacheCom();drawCom();
   enqueue(k==='mer'?{action:'mercadoset',sem:com.mer.semana||day,item:x.item,estado:e}:{action:'prepset',sem:com.prep.semana,orden:x.orden,estado:e})}
 function addMer(){const v=$('nm').value.trim();if(!v)return;if(!com.mer.semana)com.mer.semana=day;
   if(!com.mer.items.some(x=>x.item===v))com.mer.items.push({item:v,estado:'Falta'});cacheCom();drawCom();enqueue({action:'mercadoadd',sem:com.mer.semana,item:v,estado:'Falta'})}
@@ -231,7 +234,7 @@ function addMer(){const v=$('nm').value.trim();if(!v)return;if(!com.mer.semana)c
 let fin={opts:{cats:[],cuentas:[],trm:''},movs:[],res:null,cierre:null,cob:{deben:[],debo:[]}},fsub='reg',ftipo='Gasto',fcob=null,fusd=false;
 const mes=()=>day.slice(0,7),cop=n=>(Number(n)||0).toLocaleString('es-CO'),uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 async function loadFin(){
-  const m=mes(),defs={reg:[['fo'+m,{action:'finopts',mes:m}],['fm',{action:'finmovs'}]],cob:[['fc',{action:'cobrar'}],['fo'+m,{action:'finopts',mes:m}]],mes:[['fr'+m,{action:'finmes',mes:m}]],gra:[['fh',{action:'finhist'}],['fg'+m,{action:'fincat',mes:m}]],cie:[['fk'+m,{action:'cierre',mes:m}]]}[fsub];
+  const cm=cierreMes()||mes(),m=mes(),defs={reg:[['fo'+m,{action:'finopts',mes:m}],['fm',{action:'finmovs'}]],cob:[['fc',{action:'cobrar'}],['fo'+m,{action:'finopts',mes:m}]],mes:[['fr'+m,{action:'finmes',mes:m}]],gra:[['fh',{action:'finhist'}],['fg'+m,{action:'fincat',mes:m}]],cie:[['fk'+cm,{action:'cierre',mes:cm}]]}[fsub];
   const gs=await Promise.all(defs.map(([k,p])=>get(k,p))),set=(i,r)=>{const k=defs[i][1].action;
     if(k==='finopts')fin.opts=r;else if(k==='finmovs')fin.movs=r.filas;else if(k==='cobrar')fin.cob=r;else if(k==='finmes')fin.res=r;else if(k==='finhist')fin.hist=r;else if(k==='fincat')fin.cat=r;else fin.cierre=r};
   if(gs.every(g=>g.c)){gs.forEach((g,i)=>set(i,g.c));drawFin()}
@@ -240,39 +243,55 @@ async function loadFin(){
 }
 function fgo(x){fsub=x;fcob=null;loadFin()}
 const cuOps=(sel,vacio)=>(vacio?'<option value="">—</option>':'')+fin.opts.cuentas.map(c=>`<option${c.n===sel?' selected':''}>${esc(c.n)}</option>`).join('');
-function drawFin(){
-  let h='<div class="seg">'+[['reg','✍️ Registrar'],['cob','🤝 Por cobrar'],['mes','📊 Mes'],['gra','📈 Gráficas'],['cie','🔒 Cierre']].map(([k,l])=>`<button class="${fsub===k?'on':''}" onclick="fgo('${k}')">${l}</button>`).join('')+'</div>';
+function cierreMes(){
+  const d=new Date(day+'T12:00:00Z'),dd=d.getUTCDate(),last=new Date(Date.UTC(d.getUTCFullYear(),d.getUTCMonth()+1,0)).getUTCDate();
+  if(dd===last)return day.slice(0,7);if(dd<=3)return new Date(Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),0)).toISOString().slice(0,7);return null}
+let ff={},fedit=null;
+function stash(){if(!$('f_m'))return;ff={m:$('f_m').value,cat:$('f_cat')?$('f_cat').value:'',d:$('f_d')?$('f_d').value:'',f:$('f_f')?$('f_f').value:'',trm:$('f_trm')?$('f_trm').value:'',de:$('f_de')?$('f_de').value:'',ha:$('f_ha')?$('f_ha').value:''}}
+function drawFin(skip){
+  if(fsub==='reg'&&!skip)stash();
+  let h='<div class="seg">'+(fsub==='cie'?'<button onclick="fgo(\'reg\')">← Volver</button>':'')+[['reg','✍️ Registrar'],['cob','🤝 Por cobrar'],['mes','📊 Mes'],['gra','📈 Gráficas']].map(([k,l])=>`<button class="${fsub===k?'on':''}" onclick="fgo('${k}')">${l}</button>`).join('')+'</div>';
   if(fsub==='reg')h+=finReg();else if(fsub==='cob')h+=finCob();else if(fsub==='mes')h+=finMes();else if(fsub==='gra')h+=finGra();else h+=finCie();
   $('view').innerHTML=h;
 }
 const catsDe=t=>t==='Traslado'?[{n:'Traslado entre cuentas'}]:fin.opts.cats.filter(c=>c.t===(t==='Reintegro'?'Gasto':t));
 function finReg(){
-  const t=ftipo,usd=fusd,dsd=['Gasto','Ahorro','Traslado'].includes(t),hac=['Ingreso','Reintegro','Ahorro','Traslado'].includes(t);
-  let h='<div class="card"><div class="tp">'+['Gasto','Ingreso','Reintegro','Ahorro','Traslado'].map(x=>`<button class="${x===t?'on':''}" onclick="ftipo='${x}';drawFin()">${{Gasto:'🛒',Ingreso:'💰',Reintegro:'↩️',Ahorro:'🐖',Traslado:'🔁'}[x]}<br>${x}</button>`).join('')+'</div>';
-  h+=`<div class="fld"><label>${usd?'USD':'Monto COP'}</label><input class="amt" id="f_m" type="number" inputmode="decimal" step="any" placeholder="0"></div>`;
-  if(usd)h+=`<div class="fld"><label>TRM de este movimiento</label><input id="f_trm" type="number" inputmode="decimal" step="any" value="${esc(fin.opts.trm)}"></div>`;
-  h+=`<label style="font-size:13px;color:var(--mu);display:block;margin-top:6px"><input type="checkbox" style="width:auto" ${usd?'checked':''} onchange="fusd=this.checked;drawFin()"> En dólares (USD)</label>`;
-  h+=`<div class="fld"><label>Categoría (elige o escribe una nueva)</label><input id="f_cat" list="f_cl" value="${t==='Traslado'?'Traslado entre cuentas':''}" placeholder="${t==='Gasto'?'Mercado, Vida social…':''}"><datalist id="f_cl">${catsDe(t).map(c=>`<option value="${esc(c.n)}">`).join('')}</datalist></div>`;
-  h+=`<div class="fld"><label>Detalle</label><input id="f_d" placeholder="qué fue"></div>`;
-  if(dsd)h+=`<div class="fld"><label>Sale de</label><select id="f_de">${cuOps(G('fd_'+t+'_de'),false)}</select></div>`;
-  if(hac)h+=`<div class="fld"><label>Entra a</label><select id="f_ha">${cuOps(G('fd_'+t+'_ha'),false)}</select></div>`;
-  h+=`<div class="fld"><label>Fecha</label><input id="f_f" type="date" value="${day}"></div>`;
-  h+=`<div class="fld"><label>Mes contable (solo si es de otro mes, AAAAMM)</label><input id="f_mes" type="number" inputmode="numeric" placeholder="${day.slice(0,4)+day.slice(5,7)}"></div>`;
-  h+='<button class="btn" onclick="saveMov()">Guardar movimiento</button></div>';
+  const t=ftipo,usd=fusd,dsd=['Gasto','Ahorro','Traslado'].includes(t),hac=['Ingreso','Reintegro','Ahorro','Traslado'].includes(t),E=fedit,cm=cierreMes();
+  let h='';
+  if(E)h+=`<div class="card" style="background:#fff7d6"><b>✏️ Editando un movimiento</b><div class="o">Cambia lo que necesites y pulsa «Guardar cambios».</div></div>`;
+  else if(cm)h+=`<div class="card" style="background:#fde4f1"><h3>🔒 Cierre de ${esc(cm)}</h3><div class="o">Toca escribir el saldo real de cada cuenta para cerrar este mes.</div><button class="btn" onclick="fgo('cie')">Hacer el cierre</button></div>`;
+  h+='<div class="card"><div class="tp">'+['Gasto','Ingreso','Reintegro','Ahorro','Traslado'].map(x=>`<button class="${x===t?'on':''}" onclick="stash();ftipo='${x}';ff.cat='';ff.de='';ff.ha='';drawFin(true)">${{Gasto:'🛒',Ingreso:'💰',Reintegro:'↩️',Ahorro:'🐖',Traslado:'🔁'}[x]}<br>${x}</button>`).join('')+'</div>';
+  h+=`<div class="fld"><label>${usd?'USD':'Monto COP'}</label><input class="amt" id="f_m" type="number" inputmode="decimal" step="any" placeholder="0" value="${esc(ff.m??'')}"></div>`;
+  if(usd)h+=`<div class="fld"><label>TRM de este movimiento</label><input id="f_trm" type="number" inputmode="decimal" step="any" value="${esc(ff.trm||fin.opts.trm)}"></div>`;
+  h+=`<label style="font-size:13px;color:var(--mu);display:block;margin-top:6px"><input type="checkbox" style="width:auto" ${usd?'checked':''} onchange="stash();fusd=this.checked;drawFin(true)"> En dólares (USD)</label>`;
+  h+=`<div class="fld"><label>Categoría (elige o escribe una nueva)</label><input id="f_cat" list="f_cl" value="${esc(ff.cat||(t==='Traslado'?'Traslado entre cuentas':''))}" placeholder="${t==='Gasto'?'Mercado, Vida social…':''}"><datalist id="f_cl">${catsDe(t).map(c=>`<option value="${esc(c.n)}">`).join('')}</datalist></div>`;
+  h+=`<div class="fld"><label>Detalle</label><input id="f_d" placeholder="qué fue" value="${esc(ff.d||'')}"></div>`;
+  if(dsd)h+=`<div class="fld"><label>Sale de</label><select id="f_de">${cuOps(ff.de||G('fd_'+t+'_de'),false)}</select></div>`;
+  if(hac)h+=`<div class="fld"><label>Entra a</label><select id="f_ha">${cuOps(ff.ha||G('fd_'+t+'_ha'),false)}</select></div>`;
+  h+=`<div class="fld"><label>Fecha (de ahí sale el mes contable)</label><input id="f_f" type="date" value="${esc(ff.f||day)}"></div>`;
+  h+=`<button class="btn" onclick="saveMov()">${E?'Guardar cambios':'Guardar movimiento'}</button>`;
+  if(E)h+=`<button class="btn2" style="width:100%" onclick="cancelEdit()">Cancelar</button><button class="btn2" style="width:100%;border-color:#c0392b;color:#c0392b" onclick="delMov()">🗑️ Eliminar este movimiento</button>`;
+  h+='</div>';
   const pend=queue.filter(x=>x.p.action==='finmov').map(x=>x.p);
-  h+='<div class="sec">Últimos movimientos</div><div class="card">'+(pend.map(p=>`<div class="row"><div class="k">⏳</div><div class="v">${esc(p.tipo)} · ${esc(p.cat)}<div class="h">${esc(p.detalle||'')}</div></div><b>${p.usd?'US$'+esc(p.usd):cop(p.cop)}</b></div>`).join(''))
-   +fin.movs.map(m=>`<div class="row"><div class="k">${esc(m.fecha.slice(0,6))}</div><div class="v">${esc(m.tipo)} · ${esc(m.cat)}<div class="h">${esc(m.detalle)}${m.desde||m.hacia?' · '+esc(m.desde)+(m.desde&&m.hacia?' → ':'')+esc(m.hacia):''}</div></div><b>${esc(m.cop)}</b></div>`).join('')+'</div>';
+  h+='<div class="sec">Últimos movimientos (toca ✏️ para editar o eliminar)</div><div class="card">'+(pend.map(p=>`<div class="row"><div class="k">⏳</div><div class="v">${esc(p.tipo)} · ${esc(p.cat)}<div class="h">${esc(p.detalle||'')}</div></div><b>${p.usd?'US$'+esc(p.usd):cop(p.cop)}</b></div>`).join(''))
+   +fin.movs.map((m,i)=>`<div class="row"><div class="k">${esc(m.fecha.slice(5))}</div><div class="v">${esc(m.tipo)} · ${esc(m.cat)}<div class="h">${esc(m.detalle)}${m.desde||m.hacia?' · '+esc(m.desde)+(m.desde&&m.hacia?' → ':'')+esc(m.hacia):''}</div></div><b>${cop(m.k)}</b><button class="chip" aria-label="Editar" onclick="editMov(${i})">✏️</button></div>`).join('')+'</div>';
   return h;
 }
+function editMov(i){const m=fin.movs[i];fedit=m;ftipo=m.tipo;fusd=m.usd!==''&&m.usd!=null;
+  ff={m:fusd?m.usd:m.cop,cat:m.cat,d:m.detalle,f:m.fecha,trm:fusd?m.trm:'',de:m.desde,ha:m.hacia};drawFin(true);scrollTo(0,0)}
+function cancelEdit(){fedit=null;ff={};drawFin(true)}
+function delMov(){const m=fedit;if(!m||!confirm('¿Eliminar este movimiento? ('+m.tipo+' · '+m.cat+' · '+cop(m.k)+')'))return;
+  fin.movs=fin.movs.filter(x=>x.row!==m.row);P('fm',JSON.stringify({filas:fin.movs}));enqueue({action:'findel',uid:uid(),row:m.row,chk:m.chk});fedit=null;ff={};$('msg').textContent='✓ Eliminado (se sincroniza solo)';drawFin(true)}
 function saveMov(){
   const t=ftipo,v=id=>($(id)?$(id).value.trim():''),de=$('f_de')?v('f_de'):'',ha=$('f_ha')?v('f_ha'):'',cat=v('f_cat'),m=v('f_m');
   if(!m||+m<=0){$('msg').textContent='Escribe el monto.';return}
   if(!cat){$('msg').textContent='Falta la categoría.';return}
   if(['Ahorro','Traslado'].includes(t)&&de===ha){$('msg').textContent='Desde y hacia no pueden ser la misma cuenta.';return}
-  const p={action:'finmov',uid:uid(),date:v('f_f')||day,tipo:t,cat,detalle:v('f_d'),desde:de,hacia:ha,mes:v('f_mes')};
+  const p={action:fedit?'finedit':'finmov',uid:uid(),date:v('f_f')||day,tipo:t,cat,detalle:v('f_d'),desde:de,hacia:ha};
+  if(fedit){p.row=fedit.row;p.chk=fedit.chk}
   if(fusd){p.usd=m;p.trm=v('f_trm');if(!p.trm){$('msg').textContent='Falta la TRM.';return}}else p.cop=m;
   if(de)P('fd_'+t+'_de',de);if(ha)P('fd_'+t+'_ha',ha);
-  enqueue(p);$('msg').textContent='✓ Guardado (se sincroniza solo)';drawFin();
+  enqueue(p);$('msg').textContent=fedit?'✓ Cambios guardados (se sincroniza solo)':'✓ Guardado (se sincroniza solo)';fedit=null;ff={};drawFin(true);
 }
 function finCob(){
   let h='';const dn=fin.cob.deben,db=fin.cob.debo;
@@ -320,7 +339,7 @@ function finCie(){const c=fin.cierre;if(!c)return '<div class="card"><div class=
 function saveCierre(i,v){const a=fin.cierre.cuentas[i];a.real=v;P('fk'+fin.cierre.mes,JSON.stringify(fin.cierre));enqueue({action:'cierreset',mes:fin.cierre.mes,cuenta:a.n,real:v});$('msg').textContent='✓ '+a.n+' guardado'}
 // ---------- Gráficas ----------
 let esub='reg',msub='reg',mmet='cintura',eg=[];
-const PAL=['#7c5cff','#2fb67c','#f0a02c','#e0527a'],fN=v=>(Math.round(v*10)/10).toLocaleString('es-CO'),fM=v=>Math.abs(v)>=1e6?(v/1e6).toFixed(1).replace('.',',')+'M':fN(v),md=d=>d.slice(5).replace('-','/');
+const PAL=['#ec4899','#2fb67c','#f0a02c','#8b5cf6'],fN=v=>(Math.round(v*10)/10).toLocaleString('es-CO'),fM=v=>Math.abs(v)>=1e6?(v/1e6).toFixed(1).replace('.',',')+'M':fN(v),md=d=>d.slice(5).replace('-','/');
 const segH=(cur,ops,fn)=>'<div class="seg">'+ops.map(([k,l])=>`<button class="${cur===k?'on':''}" onclick="${fn}('${k}')">${l}</button>`).join('')+'</div>';
 const entSeg=()=>segH(esub,[['reg','🏋️ Registrar'],['prog','📈 Progreso']],'eSub'),eSub=x=>{esub=x;load()},mSub=x=>{msub=x;load()};
 function lineSvg(series,o={}){
@@ -328,23 +347,23 @@ function lineSvg(series,o={}){
   const W=340,H=165,L=42,R=12,T=10,B=24,ds=[...new Set(all.map(p=>p[0]))].sort(),t0=Date.parse(ds[0]),t1=Date.parse(ds[ds.length-1]),ln=o.lines||[];
   const vs=all.map(p=>p[1]).concat(ln.map(l=>l.y));let lo=Math.min(...vs),hi=Math.max(...vs);if(lo===hi){lo-=1;hi+=1}const pd=(hi-lo)*.12;lo-=pd;hi+=pd;
   const X=d=>ds.length===1?L+(W-L-R)/2:L+(Date.parse(d)-t0)/(t1-t0)*(W-L-R),Y=v=>T+(hi-v)/(hi-lo)*(H-T-B);let g='';
-  for(let i=0;i<=3;i++){const v=lo+(hi-lo)*i/3;g+=`<line x1="${L}" x2="${W-R}" y1="${Y(v)}" y2="${Y(v)}" stroke="#eee"/><text x="${L-5}" y="${Y(v)+3}" text-anchor="end" font-size="10" fill="#7d7596">${(o.fmt||fN)(v)}</text>`}
+  for(let i=0;i<=3;i++){const v=lo+(hi-lo)*i/3;g+=`<line x1="${L}" x2="${W-R}" y1="${Y(v)}" y2="${Y(v)}" stroke="#eee"/><text x="${L-5}" y="${Y(v)+3}" text-anchor="end" font-size="10" fill="#a0708a">${(o.fmt||fN)(v)}</text>`}
   ln.forEach(l=>{g+=`<line x1="${L}" x2="${W-R}" y1="${Y(l.y)}" y2="${Y(l.y)}" stroke="#c2335f" stroke-dasharray="4 3"/><text x="${W-R}" y="${Y(l.y)-3}" text-anchor="end" font-size="10" fill="#c2335f">${esc(l.t)}</text>`});
   series.forEach(s=>{const pts=s.pts.slice().sort((a,b)=>a[0]<b[0]?-1:1);
     g+=`<polyline fill="none" stroke="${s.c}" stroke-width="2.5" stroke-linejoin="round" points="${pts.map(p=>X(p[0])+','+Y(p[1])).join(' ')}"/>`+pts.map(p=>`<circle cx="${X(p[0])}" cy="${Y(p[1])}" r="3.5" fill="${s.c}"/>`).join('');
     const l=pts[pts.length-1];const nr=X(l[0])>W-36;g+=`<text x="${nr?W-R:X(l[0])}" y="${Y(l[1])-8}" text-anchor="${nr?'end':'middle'}" font-size="11" font-weight="700" fill="${s.c}">${(o.fmt||fN)(l[1])}</text>`});
-  g+=`<text x="${L}" y="${H-6}" font-size="10" fill="#7d7596">${md(ds[0])}</text>`+(ds.length>1?`<text x="${W-R}" y="${H-6}" text-anchor="end" font-size="10" fill="#7d7596">${md(ds[ds.length-1])}</text>`:'');
+  g+=`<text x="${L}" y="${H-6}" font-size="10" fill="#a0708a">${md(ds[0])}</text>`+(ds.length>1?`<text x="${W-R}" y="${H-6}" text-anchor="end" font-size="10" fill="#a0708a">${md(ds[ds.length-1])}</text>`:'');
   const lg=series.length>1?'<div class="o" style="margin:2px 0 0">'+series.map(s=>`<span style="color:${s.c}">●</span> ${esc(s.n)}`).join(' &nbsp; ')+'</div>':'';
   return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="${esc(o.label||'')}">${g}</svg>`+lg;
 }
 function barsSvg(grupos,keys){
   const W=340,H=180,L=6,T=18,B=24,max=Math.max(1,...grupos.flatMap(g=>keys.map(k=>g[k.k]))),gw=(W-L*2)/grupos.length,bw=Math.min(22,(gw-8)/keys.length);let g='';
   grupos.forEach((r,i)=>{const x0=L+i*gw+(gw-bw*keys.length)/2;keys.forEach((k,j)=>{const v=Math.max(0,r[k.k]),h=v/max*(H-T-B),x=x0+j*bw;
-    g+=`<rect x="${x}" y="${H-B-h}" width="${bw-2}" height="${h}" rx="3" fill="${k.c}"/><text x="${x+bw/2-1}" y="${H-B-h-4}" text-anchor="middle" font-size="9" fill="#241b3a">${fM(v)}</text>`});
-    g+=`<text x="${L+i*gw+gw/2}" y="${H-8}" text-anchor="middle" font-size="10" fill="#7d7596">${r.l}</text>`});
+    g+=`<rect x="${x}" y="${H-B-h}" width="${bw-2}" height="${h}" rx="3" fill="${k.c}"/><text x="${x+bw/2-1}" y="${H-B-h-4}" text-anchor="middle" font-size="9" fill="#3d1230">${fM(v)}</text>`});
+    g+=`<text x="${L+i*gw+gw/2}" y="${H-8}" text-anchor="middle" font-size="10" fill="#a0708a">${r.l}</text>`});
   return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Ingresos, gastos y ahorro por mes">${g}</svg><div class="o" style="margin:2px 0 0">${keys.map(k=>`<span style="color:${k.c}">●</span> ${k.n}`).join(' &nbsp; ')}</div>`;
 }
-const hbars=(it,c)=>{const mx=Math.max(1,...it.map(x=>x.v)),tot=it.reduce((a,x)=>a+x.v,0);return it.map(x=>`<div style="margin:6px 0"><div style="display:flex;justify-content:space-between;font-size:13px"><span>${esc(x.n)}</span><b>${cop(x.v)} <span class="h">${Math.round(100*x.v/tot)}%</span></b></div><div style="background:#efeafa;border-radius:6px;height:8px"><div style="width:${100*x.v/mx}%;background:${c};height:8px;border-radius:6px"></div></div></div>`).join('')};
+const hbars=(it,c)=>{const mx=Math.max(1,...it.map(x=>x.v)),tot=it.reduce((a,x)=>a+x.v,0);return it.map(x=>`<div style="margin:6px 0"><div style="display:flex;justify-content:space-between;font-size:13px"><span>${esc(x.n)}</span><b>${cop(x.v)} <span class="h">${Math.round(100*x.v/tot)}%</span></b></div><div style="background:#fde4f1;border-radius:6px;height:8px"><div style="width:${100*x.v/mx}%;background:${c};height:8px;border-radius:6px"></div></div></div>`).join('')};
 async function loadProg(){
   $('ringbox').style.display='none';
   const g=await get('eg',{action:'entgraf'});if(g.c){eg=g.c.filas;drawProg()}

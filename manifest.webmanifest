@@ -1,1 +1,1 @@
-{"name":"EstefiG","short_name":"EstefiG","start_url":"./","display":"standalone","background_color":"#faf7ff","theme_color":"#7c5cff","icons":[{"src":"icon-192.png","sizes":"192x192","type":"image/png"},{"src":"icon-512.png","sizes":"512x512","type":"image/png","purpose":"any maskable"}]}
+{"name":"EstefiG","short_name":"EstefiG","start_url":"./","display":"standalone","background_color":"#fff1f8","theme_color":"#ec4899","icons":[{"src":"icon-192.png","sizes":"192x192","type":"image/png"},{"src":"icon-512.png","sizes":"512x512","type":"image/png","purpose":"any maskable"}]}

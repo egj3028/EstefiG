@@ -44,7 +44,7 @@ function doGet(e) {
   const p = e.parameter || {};
   const clave = PropertiesService.getScriptProperties().getProperty('CLAVE');
   if (!clave || p.key !== clave) return out_({ error: 'clave' });
-  const escribe = ['check', 'setlog', 'medida', 'comida', 'mercadoset', 'mercadoadd', 'prepset', 'finmov', 'cobro', 'cobraradd', 'pagodebo', 'cierreset'].indexOf(p.action) >= 0;
+  const escribe = ['check', 'setlog', 'medida', 'comida', 'mercadoset', 'mercadoadd', 'prepset', 'finmov', 'cobro', 'cobraradd', 'pagodebo', 'cierreset', 'finedit', 'findel'].indexOf(p.action) >= 0;
   const lock = LockService.getScriptLock();
   try {
     if (escribe) lock.waitLock(15000);
@@ -69,6 +69,8 @@ function doGet(e) {
       case 'finopts': return out_(finopts_(p.mes));
       case 'finmov': return out_(movAdd_(p));
       case 'finmovs': return out_(movs_());
+      case 'finedit': return out_(movEdit_(p));
+      case 'findel': return out_(movDel_(p));
       case 'finmes': return out_(finmes_(p.mes));
       case 'cobrar': return out_(cobrar_());
       case 'cobro': return out_(cobro_(p));
@@ -301,18 +303,49 @@ function movAdd_(p) {
   if (r > 1000) throw 'MOVIMIENTOS está lleno (fila 1000)';
   sh.getRange(r, 1).setValue(Utilities.parseDate(p.date, TZ, 'yyyy-MM-dd'));
   sh.getRange(r, 3, 1, 8).setValues([[p.tipo, p.cat, p.detalle || '', p.desde || '', p.hacia || '', usd, usd !== '' ? trm : '', usd !== '' ? '' : cop]]);
-  if (p.mes) sh.getRange(r, 2).setValue(Number(p.mes));
   if (p.uid) cache.put('f' + p.uid, '1', 21600);
   log_(p, 'Finanzas', p.date + ' | ' + p.tipo + ' | ' + p.cat, [p.detalle, p.desde, p.hacia, usd, trm, cop]);
   return { ok: true, fila: r };
 }
 
+const movChk_ = r => [r[2], r[3], r[4], f_(r[0]), r[10]].join('|');
 function movs_() {
   const sh = finTab_('MOVIMIENTOS'), a = sh.getRange(5, 1, 996, 1).getValues();
   let last = 0; for (let i = 0; i < a.length; i++) if (a[i][0] !== '') last = i + 1;
   if (!last) return { filas: [] };
-  const n = Math.min(20, last), v = sh.getRange(5 + last - n, 1, n, 11).getDisplayValues();
-  return { filas: v.reverse().map(r => ({ fecha: r[0], tipo: r[2], cat: r[3], detalle: r[4], desde: r[5], hacia: r[6], cop: r[10] })) };
+  const n = Math.min(25, last), r0 = 5 + last - n, v = sh.getRange(r0, 1, n, 11).getValues();
+  return { filas: v.map((r, i) => ({ row: r0 + i, chk: movChk_(r), fecha: f_(r[0]), tipo: String(r[2]), cat: String(r[3]), detalle: String(r[4]), desde: String(r[5]), hacia: String(r[6]), usd: r[7], trm: r[8], cop: r[9], k: N_(r[10]) })).reverse() };
+}
+
+// Editar / eliminar: se verifica que la fila siga siendo la misma (por si se movió algo en el Excel)
+function movCheck_(sh, p) {
+  const row = Number(p.row);
+  if (row < 5 || row > 1000) throw 'fila inválida';
+  const r = sh.getRange(row, 1, 1, 11).getValues()[0];
+  if (movChk_(r) !== p.chk) throw 'Ese movimiento cambió en el Excel; recarga y vuelve a intentar';
+  return row;
+}
+function movEdit_(p) {
+  const cache = CacheService.getScriptCache();
+  if (p.uid && cache.get('f' + p.uid)) return { ok: true, dup: true };
+  const sh = finTab_('MOVIMIENTOS'), row = movCheck_(sh, p);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(p.date || '') || !p.tipo || !p.cat) throw 'faltan datos';
+  const usd = num_(p.usd), trm = num_(p.trm), cop = num_(p.cop);
+  if (usd === '' && cop === '') throw 'falta el monto';
+  sh.getRange(row, 1).setValue(Utilities.parseDate(p.date, TZ, 'yyyy-MM-dd'));
+  sh.getRange(row, 3, 1, 8).setValues([[p.tipo, p.cat, p.detalle || '', p.desde || '', p.hacia || '', usd, usd !== '' ? trm : '', usd !== '' ? '' : cop]]);
+  if (p.uid) cache.put('f' + p.uid, '1', 21600);
+  log_(p, 'Finanzas', 'EDITADO fila ' + row, [p.chk, p.date, p.tipo, p.cat, p.detalle, p.desde, p.hacia, usd, trm, cop]);
+  return { ok: true };
+}
+function movDel_(p) {
+  const cache = CacheService.getScriptCache();
+  if (p.uid && cache.get('f' + p.uid)) return { ok: true, dup: true };
+  const sh = finTab_('MOVIMIENTOS'), row = movCheck_(sh, p);
+  log_(p, 'Finanzas', 'ELIMINADO fila ' + row, p.chk);
+  sh.getRange(row, 1).clearContent(); sh.getRange(row, 3, 1, 8).clearContent(); // B (Mes) y K (COP final) son fórmulas: se conservan
+  if (p.uid) cache.put('f' + p.uid, '1', 21600);
+  return { ok: true };
 }
 
 function finmes_(mes) {
