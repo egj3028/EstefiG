@@ -1,4 +1,4 @@
-// EstefiG — backend (Google Apps Script). Fase 4: checklist + entrenamiento + medidas + alimentación + finanzas.
+// EstefiG — backend (Google Apps Script). Fase 5: checklist + entrenamiento + medidas + alimentación + finanzas + gráficas.
 // La clave NO va en el código: Proyecto > Configuración (engranaje) > Propiedades del script > CLAVE = tu clave.
 const TZ = 'America/Bogota';
 const EXCLUIR = null; // null = todos los eventos salen en el checklist. Ejemplo para ocultar: /Dormir/i
@@ -19,6 +19,7 @@ const MED_CAMPOS = ['peso', 'cintura', 'cadera', 'gluteo', 'muslo_i', 'muslo_d',
 const H_MED = ['Fecha', 'Peso kg', 'Cintura cm', 'Cadera cm', 'Glúteo cm', 'Muslo izq cm', 'Muslo der cm', 'Pantorrilla izq cm', 'Pantorrilla der cm', 'Brazo izq cm', 'Brazo der cm', 'Dolor espalda/cuello 0-10', 'Registrado', 'Actualizado'];
 
 // Alimentación. Menu/Mercado/Prep los llenan las skills cada semana; Comidas lo llena la app.
+const H_PLAN = ['Fecha', 'Sesion', 'Ejercicio', 'Objetivo', 'Series', 'Nota']; // Plan de entrenamiento por fecha (lo llena la skill; si no hay filas se usa el plan del código)
 const H_MENU = ['Fecha', 'Comida', 'Plato', 'Con Hugo'];
 const H_COM = ['Fecha', 'Comida', 'Lo que comi', 'Registrado', 'Actualizado'];
 const H_MER = ['Semana', 'Item', 'Estado', 'Actualizado'];      // Estado: Falta | Pedido | Tengo
@@ -61,6 +62,9 @@ function doGet(e) {
       case 'mercadoadd': return out_(mercadoadd_(p));
       case 'prep': return out_(prep_(p.date));
       case 'prepset': return out_(prepset_(p));
+      case 'entgraf': return out_(entgraf_());
+      case 'finhist': return out_(finhist_());
+      case 'fincat': return out_(fincat_(p.mes));
       case 'finopts': return out_(finopts_(p.mes));
       case 'finmov': return out_(movAdd_(p));
       case 'finmovs': return out_(movs_());
@@ -109,8 +113,23 @@ function check_(p) {
 }
 
 // ---------- Entrenamiento ----------
+function planHoja_(fecha) {
+  const filas = hojaN_('PlanEnt', H_PLAN).getDataRange().getValues().slice(1).filter(r => f_(r[0]) === fecha && String(r[1]).trim());
+  if (!filas.length) return null;
+  const ses = [], idx = {}; let nota = '';
+  filas.forEach(r => {
+    const k = String(r[1]).trim();
+    if (!(k in idx)) { idx[k] = ses.length; ses.push({ k, nombre: k, ej: [] }); }
+    if (r[5] && !nota) nota = String(r[5]);
+    if (String(r[2]).trim()) ses[idx[k]].ej.push({ nombre: String(r[2]).trim(), obj: String(r[3]), series: Number(r[4]) || 3 });
+  });
+  const descanso = ses.every(x => /^descanso/i.test(x.nombre));
+  return { fecha, sesiones: descanso ? [] : ses, nota, descanso };
+}
+
 function plan_(fecha) {
   fecha = fecha || Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd');
+  const ph = planHoja_(fecha); if (ph) return ph;
   const d = new Date(fecha + 'T12:00:00-05:00');
   const dow = Number(Utilities.formatDate(d, TZ, 'u'));
   const claves = (fecha >= '2027-01-18' ? SEMANA_B : SEMANA_A)[dow] || [];
@@ -152,6 +171,10 @@ function sets_(p) {
     }
   });
   return { hoy, prev };
+}
+
+function entgraf_() {
+  return { filas: hojaN_('Entrenamiento', H_ENT).getDataRange().getValues().slice(1).map(r => ({ f: f_(r[0]), ej: String(r[2]), s: Number(r[3]), reps: r[4], peso: r[5], rir: r[6] })) };
 }
 
 // ---------- Medidas ----------
@@ -355,6 +378,23 @@ function cierreset_(p) {
     if (j[i][0] === p.cuenta) { t.getRange(16 + i, 17).setValue(num_(p.real)); log_(p, 'Cierre ' + p.mes, p.cuenta, p.real); return { ok: true }; }
   }
   throw 'cuenta no encontrada en ' + p.mes;
+}
+
+// Gráficas de finanzas
+function finhist_() {
+  const v = finTab_('HISTÓRICO').getRange('A5:L40').getValues();
+  return { meses: v.filter(r => /^\d{6}$/.test(String(r[0]).trim())).map(r => ({ m: String(r[0]).trim(), ing: N_(r[2]), gas: N_(r[3]), aho: N_(r[4]), pat: N_(r[11]) })) };
+}
+
+// Gasto neto por categoría del mes = Gasto − Reintegro (igual que "Total gastos" de la pestaña mensual)
+function fincat_(mes) {
+  const m = parseInt(String(mes).replace('-', ''), 10), v = finTab_('MOVIMIENTOS').getRange(5, 2, 996, 10).getValues(), t = {};
+  v.forEach(r => {
+    if (Number(r[0]) !== m) return;
+    const k = String(r[2]) || 'Sin categoría', x = N_(r[9]);
+    if (r[1] === 'Gasto') t[k] = (t[k] || 0) + x; else if (r[1] === 'Reintegro') t[k] = (t[k] || 0) - x;
+  });
+  return { mes, cats: Object.keys(t).map(k => ({ n: k, v: Math.round(t[k]) })).filter(c => c.v > 0).sort((a, b) => b.v - a.v) };
 }
 
 function out_(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
