@@ -128,12 +128,14 @@ function draw(){
 }
 function tog(id){const i=items.find(x=>x.id===id);i.hecho=!i.hecho;P('c'+day,JSON.stringify({fecha:day,items}));draw();
   enqueue({action:'check',date:day,id,title:i.titulo,done:i.hecho?1:0})}
-const CARGAS=['kg','Sin peso','Mini azul','Mini roja','Azul + roja','Larga'],esBanda=n=>/band/i.test(n),pesoTxt=p=>p===''||p==null?'':(isNaN(Number(p))?p+' × ':p+' kg × ');
+const CARGAS=['kg','Sin peso','Mini azul','Mini roja','Azul + roja','Larga','kg + Mini azul','kg + Mini roja','kg + Azul + roja','kg + Larga'],esBanda=n=>/band/i.test(n),pesoTxt=p=>p===''||p==null?'':(isNaN(Number(p))?p+' × ':p+' kg × ');
 function cargaHtml(kg,nombre){
   kg=kg==null?'':String(kg);
-  const modo=kg===''?(esBanda(nombre)?'Mini azul':'kg'):(isNaN(Number(kg))?kg:'kg');
+  const mx=kg.match(/^([\d.]+) kg \+ (.+)$/);let num=kg;
+  const modo=mx?(num=mx[1],'kg + '+mx[2]):kg===''?(esBanda(nombre)?'Mini azul':'kg'):(isNaN(Number(kg))?kg:'kg');
+  if(!mx&&modo!=='kg')num='';
   const ops=CARGAS.includes(modo)?CARGAS:CARGAS.concat([modo]);
-  return `<div class="cg"><select onchange="this.nextElementSibling.style.display=this.value==='kg'?'block':'none'">${ops.map(o=>`<option${o===modo?' selected':''}>${esc(o)}</option>`).join('')}</select><input type="number" inputmode="decimal" step="any" placeholder="kg" style="display:${modo==='kg'?'block':'none'}" value="${modo==='kg'?esc(kg):''}"></div>`}
+  return `<div class="cg"><select onchange="this.nextElementSibling.style.display=this.value.startsWith('kg')?'block':'none'">${ops.map(o=>`<option${o===modo?' selected':''}>${esc(o)}</option>`).join('')}</select><input type="number" inputmode="decimal" step="any" placeholder="kg" style="display:${modo.startsWith('kg')?'block':'none'}" value="${esc(num)}"></div>`}
 const defReps=obj=>{const m=String(obj).match(/×(\d+)/);return m?m[1]:''};
 function drawEnt(){
   if(plan.descanso){$('view').innerHTML='<div class="card"><h3>Descanso 😌</h3><div class="o">Hoy no hay sesión en tu plan (viernes = descanso total).</div></div>';return}
@@ -173,7 +175,7 @@ document.addEventListener('input',ev=>{const row=ev.target.closest('.set');if(ro
 function registrar(si,ei){
   const s=plan.sesiones[si],e=s.ej[ei],card=$('c'+si+'_'+ei);
   const rows=[...card.querySelectorAll('.set')].map(row=>{const sel=row.querySelector('.cg select'),ci=row.querySelector('.cg input'),o=[...row.querySelectorAll(':scope > input')].map(i=>i.value.trim());
-    const v=[sel.value==='kg'?ci.value.trim():sel.value,o[0],o[1]];
+    const n=ci.value.trim(),sv=sel.value,v=[sv==='kg'?n:sv.startsWith('kg + ')?(n?n+' '+sv:sv.slice(5)):sv,o[0],o[1]];
     return{n:+row.dataset.n,kg:v[0],reps:v[1],rir:v[2],on:row.querySelector('.tick').classList.contains('on')}});
   const hadAny=sets.hoy.some(y=>y.ej===e.nombre);
   if(!rows.some(r=>r.on)&&!hadAny){$('msg').textContent='Marca con ✓ las series que hiciste antes de registrar.';return}
