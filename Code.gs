@@ -14,7 +14,7 @@ const SESIONES = {
 // Antes del 18 ene 2027 (sin Comfama) y desde el 18 ene (con Comfama). 1=lun ... 7=dom. Viernes = descanso.
 const SEMANA_A = { 1: ['A'], 2: ['B'], 3: ['C'], 4: ['D'], 5: [], 6: ['E'], 7: ['F'] };
 const SEMANA_B = { 1: [], 2: ['B', 'C'], 3: [], 4: ['D'], 5: [], 6: ['A', 'E'], 7: ['F'] };
-const H_ENT = ['Fecha', 'Sesion', 'Ejercicio', 'Serie', 'Reps/seg', 'Peso kg', 'RIR', 'Registrado', 'Actualizado'];
+const H_ENT = ['Fecha', 'Sesion', 'Ejercicio', 'Serie', 'Reps/seg', 'Peso kg o banda', 'RIR', 'Registrado', 'Actualizado'];
 const MED_CAMPOS = ['peso', 'cintura', 'cadera', 'gluteo', 'muslo', 'pantorrilla', 'brazo', 'dolor'];
 const H_MED = ['Fecha', 'Peso kg', 'Cintura cm', 'Cadera cm', 'Glúteo cm', 'Muslo cm', 'Pantorrilla cm', 'Brazo cm', 'Dolor espalda/cuello 0-10', 'Registrado', 'Actualizado'];
 
@@ -31,6 +31,7 @@ function ts_(p) { const d = p && p.ts ? new Date(p.ts) : new Date(); return Util
 function log_(p, hoja, clave, datos) { hojaN_('Historial', ['Momento', 'Hoja', 'Clave', 'Datos']).appendRow([ts_(p), hoja, clave, JSON.stringify(datos)]); }
 const f_ = v => v instanceof Date ? Utilities.formatDate(v, TZ, 'yyyy-MM-dd') : String(v);
 const num_ = v => (v === '' || v == null) ? '' : Number(v);
+const val_ = v => (v === '' || v == null) ? '' : (isNaN(Number(v)) ? String(v) : Number(v)); // kg o nombre de banda
 
 function doGet(e) {
   const p = e.parameter || {};
@@ -100,7 +101,7 @@ function plan_(fecha) {
 
 function setlog_(p) {
   const sh = hojaN_('Entrenamiento', H_ENT), datos = sh.getDataRange().getValues(), ahora = ts_(p);
-  const fila = [p.date, p.ses || '', p.ej, Number(p.serie), num_(p.reps), num_(p.peso), num_(p.rir)];
+  const fila = [p.date, p.ses || '', p.ej, Number(p.serie), num_(p.reps), val_(p.peso), num_(p.rir)];
   const vacio = !p.reps && !p.peso && !p.rir;
   log_(p, 'Entrenamiento', p.date + ' | ' + p.ej + ' | serie ' + p.serie, vacio ? 'borrado' : fila);
   for (let i = 1; i < datos.length; i++) {

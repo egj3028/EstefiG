@@ -30,6 +30,7 @@ li.done .box{background:var(--ok);border-color:var(--ok)}
 .tick{width:36px;height:36px;border-radius:50%;border:2px solid #cbc3e6;background:#fff;color:transparent;font-size:16px;padding:0}
 .tick.on{background:var(--ok);border-color:var(--ok);color:#fff}
 .sum{font-size:14px;margin:4px 0;color:#1f8a5c}
+select{width:100%;padding:10px 2px;border:1px solid #cbc3e6;border-radius:10px;font-size:13px;background:#fff;color:var(--tx)}
 input{width:100%;padding:10px 6px;border:1px solid #cbc3e6;border-radius:10px;font-size:16px;text-align:center;background:#fff;color:var(--tx)}
 .prev{font-size:12px;color:var(--mu);margin-bottom:8px}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.grid label{font-size:12px;color:var(--mu)}
@@ -126,6 +127,7 @@ function draw(){
 }
 function tog(id){const i=items.find(x=>x.id===id);i.hecho=!i.hecho;P('c'+day,JSON.stringify({fecha:day,items}));draw();
   enqueue({action:'check',date:day,id,title:i.titulo,done:i.hecho?1:0})}
+const BANDAS=['','Mini azul','Mini roja','Larga'],esBanda=n=>/band/i.test(n),pesoTxt=p=>p===''||p==null?'':(isNaN(Number(p))?p+' × ':p+' kg × ');
 const defReps=obj=>{const m=String(obj).match(/×(\d+)/);return m?m[1]:''};
 function drawEnt(){
   if(plan.descanso){$('view').innerHTML='<div class="card"><h3>Descanso 😌</h3><div class="o">Hoy no hay sesión en tu plan (viernes = descanso total).</div></div>';return}
@@ -137,20 +139,20 @@ function drawEnt(){
     s.ej.forEach((e,ei)=>{
       const pv=sets.prev[e.nombre],hoy=sets.hoy.filter(x=>x.ej===e.nombre).sort((a,b)=>a.serie-b.serie);
       const reg=hoy.length>0&&!editing.has(e.nombre);
-      const pt=pv?'Última vez ('+pv.fecha.slice(5)+'): '+pv.sets.slice().sort((a,b)=>a.serie-b.serie).map(x=>(x.peso!==''?x.peso+'kg×':'')+x.reps).join(' · '):'Sin registro previo';
+      const pt=pv?'Última vez ('+pv.fecha.slice(5)+'): '+pv.sets.slice().sort((a,b)=>a.serie-b.serie).map(x=>pesoTxt(x.peso)+x.reps).join(' · '):'Sin registro previo';
       h+=`<div class="card${reg?' reg':''}" id="c${si}_${ei}"><h3>${esc(e.nombre)}</h3><div class="o">${esc(e.obj)}</div><div class="prev">${esc(pt)}</div>`;
       if(reg){
-        h+=hoy.map(x=>`<div class="sum">✓ Serie ${x.serie}: ${x.peso!==''?esc(x.peso)+' kg × ':''}${esc(x.reps)}${x.rir!==''?' · RIR '+esc(x.rir):''}</div>`).join('')
+        h+=hoy.map(x=>`<div class="sum">✓ Serie ${x.serie}: ${esc(pesoTxt(x.peso))}${esc(x.reps)}${x.rir!==''?' · RIR '+esc(x.rir):''}</div>`).join('')
           +`<button class="btn2" onclick="editing.add(plan.sesiones[${si}].ej[${ei}].nombre);drawEnt()">✏️ Editar</button>`;
       }else{
         const rl=/seg|\d+\s*s\b/.test(e.nombre+' '+e.obj)?'segundos':/lado/.test(e.obj)?'reps c/lado':'reps';
-        h+=`<div class="lbl"><i></i><i>kg</i><i>${rl}</i><i>RIR</i><i>hecha</i></div>`;
+        h+=`<div class="lbl"><i></i><i>${esBanda(e.nombre)?'banda':'kg'}</i><i>${rl}</i><i>RIR</i><i>hecha</i></div>`;
         const tot=Math.max(e.series,...hoy.map(x=>Number(x.serie)))+(extra[e.nombre]||0);
         for(let n=1;n<=tot;n++){
           const cur=hoy.find(x=>Number(x.serie)===n),pr=pv?(pv.sets.find(x=>Number(x.serie)===n)||{}):{};
           const kg=cur?cur.peso:(pr.peso??''),rp=cur?cur.reps:(pr.reps??defReps(e.obj)),rir=cur?cur.rir:'';
           h+=`<div class="set" data-n="${n}"><span>${n}</span>
-          <input type="number" inputmode="decimal" step="any" value="${esc(kg)}">
+          ${esBanda(e.nombre)?`<select>${BANDAS.map(b=>`<option${b===String(kg)?' selected':''}>${b}</option>`).join('')}</select>`:`<input type="number" inputmode="decimal" step="any" value="${esc(kg)}">`}
           <input type="number" inputmode="numeric" value="${esc(rp)}">
           <input type="number" inputmode="numeric" placeholder="${esc(pr.rir??'')}" value="${esc(rir)}">
           <button class="tick${cur?' on':''}" onclick="this.classList.toggle('on')">✓</button></div>`}
@@ -164,7 +166,7 @@ function drawEnt(){
 document.addEventListener('input',ev=>{const row=ev.target.closest('.set');if(row)row.querySelector('.tick').classList.add('on')});
 function registrar(si,ei){
   const s=plan.sesiones[si],e=s.ej[ei],card=$('c'+si+'_'+ei);
-  const rows=[...card.querySelectorAll('.set')].map(row=>{const v=[...row.querySelectorAll('input')].map(i=>i.value.trim());
+  const rows=[...card.querySelectorAll('.set')].map(row=>{const v=[...row.querySelectorAll('input,select')].map(i=>i.value.trim());
     return{n:+row.dataset.n,kg:v[0],reps:v[1],rir:v[2],on:row.querySelector('.tick').classList.contains('on')}});
   const hadAny=sets.hoy.some(y=>y.ej===e.nombre);
   if(!rows.some(r=>r.on)&&!hadAny){$('msg').textContent='Marca con ✓ las series que hiciste antes de registrar.';return}
