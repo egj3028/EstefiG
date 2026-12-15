@@ -15,8 +15,8 @@ const SESIONES = {
 const SEMANA_A = { 1: ['A'], 2: ['B'], 3: ['C'], 4: ['D'], 5: [], 6: ['E'], 7: ['F'] };
 const SEMANA_B = { 1: [], 2: ['B', 'C'], 3: [], 4: ['D'], 5: [], 6: ['A', 'E'], 7: ['F'] };
 const H_ENT = ['Fecha', 'Sesion', 'Ejercicio', 'Serie', 'Reps/seg', 'Peso kg o banda', 'RIR', 'Registrado', 'Actualizado'];
-const MED_CAMPOS = ['peso', 'cintura', 'cadera', 'gluteo', 'muslo', 'pantorrilla', 'brazo', 'dolor'];
-const H_MED = ['Fecha', 'Peso kg', 'Cintura cm', 'Cadera cm', 'Glúteo cm', 'Muslo cm', 'Pantorrilla cm', 'Brazo cm', 'Dolor espalda/cuello 0-10', 'Registrado', 'Actualizado'];
+const MED_CAMPOS = ['peso', 'cintura', 'cadera', 'gluteo', 'muslo_i', 'muslo_d', 'pantorrilla_i', 'pantorrilla_d', 'brazo_i', 'brazo_d', 'dolor'];
+const H_MED = ['Fecha', 'Peso kg', 'Cintura cm', 'Cadera cm', 'Glúteo cm', 'Muslo izq cm', 'Muslo der cm', 'Pantorrilla izq cm', 'Pantorrilla der cm', 'Brazo izq cm', 'Brazo der cm', 'Dolor espalda/cuello 0-10', 'Registrado', 'Actualizado'];
 
 function hojaN_(nombre, enc) {
   const ss = SpreadsheetApp.getActiveSpreadsheet();

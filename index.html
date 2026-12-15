@@ -187,12 +187,12 @@ function registrar(si,ei){
   });
   P('s'+day,JSON.stringify(sets));editing.delete(e.nombre);delete extra[e.nombre];drawEnt();
 }
-const MC=[['peso','Peso kg'],['cintura','Cintura cm (ombligo)'],['cadera','Cadera cm'],['gluteo','Glúteo cm'],['muslo','Muslo cm'],['pantorrilla','Pantorrilla cm'],['brazo','Brazo cm'],['dolor','Dolor espalda/cuello 0–10']];
+const MC=[['peso','Peso kg'],['cintura','Cintura cm (ombligo)'],['cadera','Cadera cm'],['gluteo','Glúteo cm'],['muslo_i','Muslo izq cm'],['muslo_d','Muslo der cm'],['pantorrilla_i','Pantorrilla izq cm'],['pantorrilla_d','Pantorrilla der cm'],['brazo_i','Brazo izq cm'],['brazo_d','Brazo der cm'],['dolor','Dolor espalda/cuello 0–10']];
 function drawMed(){
   const cur=meds.find(m=>m.fecha===day)||{},fechas=['2026-12-20','2027-01-03','2027-01-17','2027-01-31'],prox=fechas.find(f=>f>=iso(new Date()));
   if(!$('hdr2').textContent&&prox)$('hdr2').textContent='Próxima medición planeada: '+prox+' (domingo, en ayunas)';
-  let h='<div class="card"><h3>Medidas del día</h3><div class="o">Mismas condiciones: domingo, mañana, en ayunas, mismo punto de la cinta.</div><div class="grid">'+MC.map(([k,l])=>`<div><label>${l}</label><input id="m_${k}" type="number" inputmode="decimal" step="any" value="${esc(cur[k])}"></div>`).join('')+'</div><button class="btn" onclick="saveMed()">'+(cur.fecha?'Guardar cambios':'Registrar medidas')+'</button></div>';
-  h+='<div class="card"><h3>Historial</h3><table><tr><th>Fecha</th><th>Peso</th><th>Cint.</th><th>Cad.</th><th>Glút.</th><th>Mus.</th><th>Pant.</th><th>Bra.</th><th>Dol.</th></tr>'+meds.slice(0,10).map(m=>`<tr><td>${m.fecha.slice(5)}</td>`+MC.map(([k])=>`<td>${esc(m[k])}</td>`).join('')+'</tr>').join('')+'</table></div>';
+  let h='<div class="card"><h3>Medidas del día</h3><div class="o">Mismas condiciones: domingo, mañana, en ayunas, mismo punto de la cinta. Muslo, pantorrilla y brazo: mide los dos lados.</div><div class="grid">'+MC.map(([k,l])=>`<div><label>${l}</label><input id="m_${k}" type="number" inputmode="decimal" step="any" value="${esc(cur[k])}"></div>`).join('')+'</div><button class="btn" onclick="saveMed()">'+(cur.fecha?'Guardar cambios':'Registrar medidas')+'</button></div>';
+  h+='<div class="card"><h3>Historial</h3><table><tr><th>Fecha</th><th>Peso</th><th>Cint.</th><th>Cad.</th><th>Glút.</th><th>Mus. I/D</th><th>Pant. I/D</th><th>Bra. I/D</th><th>Dol.</th></tr>'+meds.slice(0,10).map(m=>{const v=k=>esc(m[k]),lr=k=>(m[k+'_i']!==''&&m[k+'_i']!=null)||(m[k+'_d']!==''&&m[k+'_d']!=null)?v(k+'_i')+'/'+v(k+'_d'):'';return `<tr><td>${m.fecha.slice(5)}</td><td>${v('peso')}</td><td>${v('cintura')}</td><td>${v('cadera')}</td><td>${v('gluteo')}</td><td>${lr('muslo')}</td><td>${lr('pantorrilla')}</td><td>${lr('brazo')}</td><td>${v('dolor')}</td></tr>`}).join('')+'</table></div>';
   $('view').innerHTML=h;
 }
 function saveMed(){
