@@ -143,7 +143,8 @@ function drawEnt(){
         h+=hoy.map(x=>`<div class="sum">✓ Serie ${x.serie}: ${x.peso!==''?esc(x.peso)+' kg × ':''}${esc(x.reps)}${x.rir!==''?' · RIR '+esc(x.rir):''}</div>`).join('')
           +`<button class="btn2" onclick="editing.add(plan.sesiones[${si}].ej[${ei}].nombre);drawEnt()">✏️ Editar</button>`;
       }else{
-        h+='<div class="lbl"><i></i><i>kg</i><i>reps/seg</i><i>RIR</i><i>hecha</i></div>';
+        const rl=/seg|\d+\s*s\b/.test(e.nombre+' '+e.obj)?'segundos':/lado/.test(e.obj)?'reps c/lado':'reps';
+        h+=`<div class="lbl"><i></i><i>kg</i><i>${rl}</i><i>RIR</i><i>hecha</i></div>`;
         for(let n=1;n<=e.series;n++){
           const cur=hoy.find(x=>Number(x.serie)===n),pr=pv?(pv.sets.find(x=>Number(x.serie)===n)||{}):{};
           const kg=cur?cur.peso:(pr.peso??''),rp=cur?cur.reps:(pr.reps??defReps(e.obj)),rir=cur?cur.rir:'';
