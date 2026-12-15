@@ -253,6 +253,9 @@ const POR_COBRAR = 'Por cobrar';
 const finSS_ = () => SpreadsheetApp.openById(FIN_ID);
 const finTab_ = n => { const t = finSS_().getSheetByName(n); if (!t) throw 'No existe la pestaña ' + n; return t; };
 
+// Ejecutar UNA vez desde el editor (aparece en el menú de funciones) para autorizar el acceso al Sheet de Finanzas.
+function autorizar() { Logger.log('Acceso OK a: ' + finSS_().getName()); }
+
 function finopts_(mes) {
   const plan = finTab_('PLAN');
   const cats = plan.getRange('A12:B61').getDisplayValues().filter(r => r[0]).map(r => ({ n: r[0], t: r[1] }));
