@@ -313,8 +313,9 @@ function movs_() {
   const sh = finTab_('MOVIMIENTOS'), a = sh.getRange(5, 1, 996, 1).getValues();
   let last = 0; for (let i = 0; i < a.length; i++) if (a[i][0] !== '') last = i + 1;
   if (!last) return { filas: [] };
-  const n = Math.min(25, last), r0 = 5 + last - n, v = sh.getRange(r0, 1, n, 11).getValues();
-  return { filas: v.map((r, i) => ({ row: r0 + i, chk: movChk_(r), fecha: f_(r[0]), tipo: String(r[2]), cat: String(r[3]), detalle: String(r[4]), desde: String(r[5]), hacia: String(r[6]), usd: r[7], trm: r[8], cop: r[9], k: N_(r[10]) })).reverse() };
+  const n = Math.min(80, last), r0 = 5 + last - n, v = sh.getRange(r0, 1, n, 11).getValues();
+  // Las filas eliminadas quedan vacías: no se muestran (se toman las últimas 25 con datos)
+  return { filas: v.map((r, i) => ({ r, row: r0 + i })).filter(o => o.r[0] !== '').slice(-25).map(({ r, row }) => ({ row, chk: movChk_(r), fecha: f_(r[0]), tipo: String(r[2]), cat: String(r[3]), detalle: String(r[4]), desde: String(r[5]), hacia: String(r[6]), usd: r[7], trm: r[8], cop: r[9], k: N_(r[10]) })).reverse() };
 }
 
 // Editar / eliminar: se verifica que la fila siga siendo la misma (por si se movió algo en el Excel)
