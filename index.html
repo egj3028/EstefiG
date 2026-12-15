@@ -39,6 +39,7 @@ input{width:100%;padding:10px 6px;border:1px solid #cbc3e6;border-radius:10px;fo
 .btn2{background:none;border:1px solid var(--p);color:var(--p);border-radius:10px;padding:8px 14px;margin-top:8px;font-size:14px}
 table{width:100%;border-collapse:collapse;font-size:12px}td,th{padding:6px 4px;border-bottom:1px solid #eee;text-align:center}
 #cfg{display:none;padding:28px 20px}#cfg h1{color:var(--p);font-size:26px;text-transform:none}
+.pw{position:relative}.pw input{padding-right:48px!important}.pw button{position:absolute;right:4px;top:50%;transform:translateY(-35%);background:none;border:0;font-size:20px;padding:8px;color:var(--mu)}
 #cfg label{display:block;font-size:13px;color:var(--mu);margin-top:14px}#cfg input{margin-top:6px;text-align:left;padding:12px}
 .link{background:none;border:0;color:var(--mu);font-size:13px;margin-top:14px;text-decoration:underline}
 .gear{background:none;border:0;color:var(--mu);display:block;margin:20px auto;font-size:13px}
@@ -60,7 +61,8 @@ nav.tabs button.on{color:var(--p);font-weight:700}nav.tabs b{display:block;font-
 <div id="cfg"><h1>EstefiG</h1><div class="o">Iniciar sesión</div>
 <p id="cfgmsg" style="color:#c0392b"></p>
 <div id="urlbox"><label>URL de tu Apps Script (termina en /exec)</label><input id="u" autocomplete="off"></div>
-<label>Clave</label><input id="k" type="password" autocomplete="current-password">
+<label>Usuario</label><input id="un" type="text" value="estefig" autocomplete="username" autocapitalize="none" spellcheck="false">
+<label>Clave</label><div class="pw"><input id="k" type="password" autocomplete="current-password"><button type="button" id="eye" onclick="eyeTog()" aria-label="Mostrar u ocultar la clave">👁️</button></div>
 <button class="btn" onclick="login()">Entrar</button>
 <button class="link" onclick="$('urlbox').style.display='block'">Cambiar URL</button></div>
 <div id="app" style="display:none">
@@ -92,6 +94,7 @@ async function login(){
     P('url',u);P('clave',k);$('k').value='';$('cfgmsg').textContent='';showApp()}
   catch(e){$('cfgmsg').textContent='No pude conectar: '+e}
 }
+function eyeTog(){const k=$('k'),v=k.type==='password';k.type=v?'text':'password';$('eye').textContent=v?'🙈':'👁️'}
 function logout(){L.removeItem('clave');showLogin('Sesión cerrada.')}
 function bad(e){if(e!=='clave')return false;showLogin('La clave guardada ya no coincide con la del script. Entra de nuevo.');return true}
 function mv(n){const d=new Date(day+'T12:00:00Z');d.setUTCDate(d.getUTCDate()+n);day=d.toISOString().slice(0,10);editing.clear();extra={};load()}
