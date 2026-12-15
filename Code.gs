@@ -1,4 +1,4 @@
-// EstefiG — backend (Google Apps Script). Fase 3: checklist + entrenamiento + medidas + alimentación.
+// EstefiG — backend (Google Apps Script). Fase 4: checklist + entrenamiento + medidas + alimentación + finanzas.
 // La clave NO va en el código: Proyecto > Configuración (engranaje) > Propiedades del script > CLAVE = tu clave.
 const TZ = 'America/Bogota';
 const EXCLUIR = null; // null = todos los eventos salen en el checklist. Ejemplo para ocultar: /Dormir/i
@@ -43,7 +43,7 @@ function doGet(e) {
   const p = e.parameter || {};
   const clave = PropertiesService.getScriptProperties().getProperty('CLAVE');
   if (!clave || p.key !== clave) return out_({ error: 'clave' });
-  const escribe = ['check', 'setlog', 'medida', 'comida', 'mercadoset', 'mercadoadd', 'prepset'].indexOf(p.action) >= 0;
+  const escribe = ['check', 'setlog', 'medida', 'comida', 'mercadoset', 'mercadoadd', 'prepset', 'finmov', 'cobro', 'cobraradd', 'pagodebo', 'cierreset'].indexOf(p.action) >= 0;
   const lock = LockService.getScriptLock();
   try {
     if (escribe) lock.waitLock(15000);
@@ -61,6 +61,16 @@ function doGet(e) {
       case 'mercadoadd': return out_(mercadoadd_(p));
       case 'prep': return out_(prep_(p.date));
       case 'prepset': return out_(prepset_(p));
+      case 'finopts': return out_(finopts_(p.mes));
+      case 'finmov': return out_(movAdd_(p));
+      case 'finmovs': return out_(movs_());
+      case 'finmes': return out_(finmes_(p.mes));
+      case 'cobrar': return out_(cobrar_());
+      case 'cobro': return out_(cobro_(p));
+      case 'cobraradd': return out_(cobraradd_(p));
+      case 'pagodebo': return out_(pagodebo_(p));
+      case 'cierre': return out_(cierre_(p.mes));
+      case 'cierreset': return out_(cierreset_(p));
       default: return out_(hoy_(p.date));
     }
   } catch (err) { return out_({ error: String(err) }); }
@@ -234,6 +244,114 @@ function prepset_(p) {
     if (f_(datos[i][0]) === p.sem && Number(datos[i][1]) === Number(p.orden)) { sh.getRange(i + 1, 4, 1, 2).setValues([[p.estado, ts_(p)]]); return { ok: true }; }
   }
   return { error: 'paso no existe' };
+}
+
+// ---------- Finanzas (Google Sheet Finanzas_Estefania) ----------
+// La app solo AGREGA filas a MOVIMIENTOS (columnas A, C..J); B (Mes) y K (COP final) son fórmulas y no se tocan.
+const FIN_ID = '1-u2CRQaqfW6duVcCS_lj97h2Al480LQfQdJ00LhJeAA';
+const POR_COBRAR = 'Por cobrar';
+const finSS_ = () => SpreadsheetApp.openById(FIN_ID);
+const finTab_ = n => { const t = finSS_().getSheetByName(n); if (!t) throw 'No existe la pestaña ' + n; return t; };
+
+function finopts_(mes) {
+  const plan = finTab_('PLAN');
+  const cats = plan.getRange('A12:B61').getDisplayValues().filter(r => r[0]).map(r => ({ n: r[0], t: r[1] }));
+  const cuentas = plan.getRange('A65:E104').getDisplayValues().filter(r => r[0] && r[4] !== 'No').map(r => ({ n: r[0], g: r[2], m: r[3] }));
+  const tab = finSS_().getSheetByName(mes);
+  const trm = (tab && tab.getRange('E4').getValue()) || plan.getRange('B4').getValue();
+  return { cats, cuentas, trm };
+}
+
+function movAdd_(p) {
+  const cache = CacheService.getScriptCache();
+  if (p.uid && cache.get('f' + p.uid)) return { ok: true, dup: true };
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(p.date || '') || !p.tipo || !p.cat) throw 'faltan datos';
+  const usd = num_(p.usd), trm = num_(p.trm), cop = num_(p.cop);
+  if (usd === '' && cop === '') throw 'falta el monto';
+  const sh = finTab_('MOVIMIENTOS'), a = sh.getRange(5, 1, 996, 1).getValues();
+  let last = 0; for (let i = 0; i < a.length; i++) if (a[i][0] !== '') last = i + 1;
+  const r = 5 + last;
+  if (r > 1000) throw 'MOVIMIENTOS está lleno (fila 1000)';
+  sh.getRange(r, 1).setValue(Utilities.parseDate(p.date, TZ, 'yyyy-MM-dd'));
+  sh.getRange(r, 3, 1, 8).setValues([[p.tipo, p.cat, p.detalle || '', p.desde || '', p.hacia || '', usd, usd !== '' ? trm : '', usd !== '' ? '' : cop]]);
+  if (p.mes) sh.getRange(r, 2).setValue(Number(p.mes));
+  if (p.uid) cache.put('f' + p.uid, '1', 21600);
+  log_(p, 'Finanzas', p.date + ' | ' + p.tipo + ' | ' + p.cat, [p.detalle, p.desde, p.hacia, usd, trm, cop]);
+  return { ok: true, fila: r };
+}
+
+function movs_() {
+  const sh = finTab_('MOVIMIENTOS'), a = sh.getRange(5, 1, 996, 1).getValues();
+  let last = 0; for (let i = 0; i < a.length; i++) if (a[i][0] !== '') last = i + 1;
+  if (!last) return { filas: [] };
+  const n = Math.min(20, last), v = sh.getRange(5 + last - n, 1, n, 11).getDisplayValues();
+  return { filas: v.reverse().map(r => ({ fecha: r[0], tipo: r[2], cat: r[3], detalle: r[4], desde: r[5], hacia: r[6], cop: r[10] })) };
+}
+
+function finmes_(mes) {
+  const t = finTab_(mes), res = t.getRange('A7:D13').getDisplayValues(), g = t.getRange('G6:H13').getDisplayValues();
+  return { mes, res, sem: g[0][1], extra: g.slice(1) };
+}
+
+// Por cobrar: filas 5-18 (me deben) y 24-31 (yo debo) de POR COBRAR
+function cobrar_() {
+  const t = finTab_('POR COBRAR'), d = t.getRange('A5:F18').getValues(), o = t.getRange('A24:G31').getValues();
+  const fila = (r, i, base) => ({ row: base + i, fecha: f_(r[0]), quien: String(r[1]), concepto: String(r[2]), monto: N_(r[3]), cobrado: N_(r[4]), pend: N_(r[3]) - N_(r[4]) });
+  return { deben: d.map((r, i) => r[3] === '' ? null : fila(r, i, 5)).filter(Boolean), debo: o.map((r, i) => r[3] === '' ? null : fila(r, i, 24)).filter(Boolean) };
+}
+const N_ = v => Number(v) || 0;
+
+function cobraradd_(p) {
+  const t = finTab_('POR COBRAR'), deben = p.lista !== 'debo', base = deben ? 5 : 24, n = deben ? 14 : 8;
+  if (p.uid && CacheService.getScriptCache().get('f' + p.uid)) return { ok: true, dup: true };
+  const v = t.getRange(base, 1, n, 4).getValues();
+  let k = -1; for (let i = 0; i < n; i++) if (v[i][0] === '' && v[i][3] === '') { k = i; break; }
+  if (k < 0) throw 'No hay filas libres en esa lista de POR COBRAR';
+  t.getRange(base + k, 1, 1, 5).setValues([[Utilities.parseDate(p.date, TZ, 'yyyy-MM-dd'), p.quien, p.concepto, N_(p.monto), 0]]);
+  if (deben && p.desde) movAdd_({ ts: p.ts, uid: p.uid, date: p.date, tipo: 'Traslado', cat: 'Traslado entre cuentas', detalle: 'Préstamo a ' + p.quien + ': ' + p.concepto, desde: p.desde, hacia: POR_COBRAR, cop: N_(p.monto) });
+  else if (p.uid) CacheService.getScriptCache().put('f' + p.uid, '1', 21600);
+  log_(p, 'POR COBRAR', p.lista + ' | ' + p.quien, [p.concepto, p.monto]);
+  return { ok: true };
+}
+
+// Te devuelven plata: sube "Cobrado" y registra el movimiento según el modo (traslado | reintegro | ingreso)
+function cobro_(p) {
+  const cache = CacheService.getScriptCache();
+  if (p.uid && cache.get('f' + p.uid)) return { ok: true, dup: true };
+  const t = finTab_('POR COBRAR'), row = Number(p.row), ab = N_(p.abono);
+  if (row < 5 || row > 18 || ab <= 0) throw 'datos de cobro inválidos';
+  const c = t.getRange(row, 5); c.setValue(N_(c.getValue()) + ab);
+  const q = t.getRange(row, 2).getValue();
+  const base = { ts: p.ts, date: p.date, cop: ab, hacia: p.hacia };
+  if (p.modo === 'traslado') movAdd_(Object.assign(base, { tipo: 'Traslado', cat: 'Traslado entre cuentas', detalle: 'Me devolvió ' + q, desde: POR_COBRAR }));
+  else if (p.modo === 'reintegro') movAdd_(Object.assign(base, { tipo: 'Reintegro', cat: p.cat, detalle: 'Me pagó ' + q }));
+  else movAdd_(Object.assign(base, { tipo: 'Ingreso', cat: p.cat || 'Otros ingresos', detalle: 'Me pagó ' + q }));
+  if (p.uid) cache.put('f' + p.uid, '1', 21600);
+  return { ok: true };
+}
+
+function pagodebo_(p) {
+  const t = finTab_('POR COBRAR'), row = Number(p.row), ab = N_(p.abono);
+  if (row < 24 || row > 31 || ab <= 0) throw 'datos inválidos';
+  if (p.uid && CacheService.getScriptCache().get('f' + p.uid)) return { ok: true, dup: true };
+  const c = t.getRange(row, 5); c.setValue(N_(c.getValue()) + ab);
+  if (p.uid) CacheService.getScriptCache().put('f' + p.uid, '1', 21600);
+  log_(p, 'POR COBRAR', 'pago deuda fila ' + row, ab);
+  return { ok: true };
+}
+
+// Cierre de mes: columna Q ("Real al cierre") de la pestaña AAAA-MM; cuentas en J16:J55
+function cierre_(mes) {
+  const t = finTab_(mes), d = t.getRange('J16:U55').getDisplayValues(), q = t.getRange('Q16:Q55').getValues();
+  return { mes, cuentas: d.map((r, i) => r[0] === '' ? null : { n: r[0], g: r[1], m: r[2], exp: r[6], real: q[i][0], dif: r[11] }).filter(Boolean) };
+}
+
+function cierreset_(p) {
+  const t = finTab_(p.mes), j = t.getRange('J16:J55').getValues();
+  for (let i = 0; i < j.length; i++) {
+    if (j[i][0] === p.cuenta) { t.getRange(16 + i, 17).setValue(num_(p.real)); log_(p, 'Cierre ' + p.mes, p.cuenta, p.real); return { ok: true }; }
+  }
+  throw 'cuenta no encontrada en ' + p.mes;
 }
 
 function out_(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }

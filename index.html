@@ -52,6 +52,10 @@ nav.tabs button.on{color:var(--p);font-weight:700}nav.tabs b{display:block;font-
 .chip{flex:none;border:0;border-radius:10px;padding:6px 10px;font-size:12px;background:#eee;color:var(--tx)}
 .chip.Pedido,.chip.En.proceso{background:#fff1c9}.chip.Tengo,.chip.Hecho{background:#d4f3e5;color:#1f8a5c}
 .add{display:flex;gap:6px;margin-top:10px}.add input{text-align:left}.add button{flex:none;width:auto;margin:0;padding:0 16px}
+.seg{display:flex;gap:6px;margin:12px 12px 0;overflow-x:auto}.seg button{flex:none;border:1px solid var(--p);background:#fff;color:var(--p);border-radius:20px;padding:7px 14px;font-size:13px}.seg button.on{background:var(--p);color:#fff}
+.tp{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;margin-bottom:10px}.tp button{border:1px solid #cbc3e6;background:#fff;border-radius:10px;padding:8px 0;font-size:11px;color:var(--tx)}.tp button.on{background:var(--p);color:#fff;border-color:var(--p)}
+.fld{margin-top:8px}.fld label{font-size:12px;color:var(--mu);display:block}.fld input,.fld select{text-align:left;padding:10px 8px;font-size:15px}
+.amt{font-size:22px!important;font-weight:700;text-align:center!important}.neg{color:#c0392b}.pos{color:#1f8a5c}
 </style></head><body>
 <div id="cfg"><h1>EstefiG</h1><div class="o">Iniciar sesión</div>
 <p id="cfgmsg" style="color:#c0392b"></p>
@@ -67,7 +71,7 @@ nav.tabs button.on{color:var(--p);font-weight:700}nav.tabs b{display:block;font-
 <div class="hdr2" id="hdr2"></div></header>
 <div id="msg"></div><div id="view"></div>
 <button class="gear" onclick="logout()">⎋ Cerrar sesión</button>
-<nav class="tabs"><button id="t-hoy" onclick="go('hoy')"><b>✅</b>Hoy</button><button id="t-ent" onclick="go('ent')"><b>🏋️</b>Entreno</button><button id="t-med" onclick="go('med')"><b>📏</b>Medidas</button><button id="t-com" onclick="go('com')"><b>🍽️</b>Comida</button></nav>
+<nav class="tabs"><button id="t-hoy" onclick="go('hoy')"><b>✅</b>Hoy</button><button id="t-ent" onclick="go('ent')"><b>🏋️</b>Entreno</button><button id="t-med" onclick="go('med')"><b>📏</b>Medidas</button><button id="t-com" onclick="go('com')"><b>🍽️</b>Comida</button><button id="t-fin" onclick="go('fin')"><b>💰</b>Plata</button></nav>
 </div>
 <script>
 // OJO: no usar localStorage.key (choca con el método nativo key()); siempre getItem/setItem.
@@ -95,12 +99,13 @@ function go(t){tab=t;load()}
 function pend(){if(queue.length)$('msg').textContent='⏳ '+queue.length+' cambio(s) por sincronizar'}
 function enqueue(p){p.ts=new Date().toISOString();queue.push({p});P('q',JSON.stringify(queue));pend();flush()}
 async function flush(){if(busy)return;busy=true;
-  try{while(queue.length){const r=await api(queue[0].p);if(r.error){if(bad(r.error))return;throw r.error}queue.shift();P('q',JSON.stringify(queue))}
-    if($('msg').textContent.startsWith('⏳'))$('msg').textContent='✓ Todo sincronizado'}
+  try{let sent=0;while(queue.length){const r=await api(queue[0].p);if(r.error){if(bad(r.error))return;throw r.error}queue.shift();sent++;P('q',JSON.stringify(queue))}
+    if($('msg').textContent.startsWith('⏳'))$('msg').textContent='✓ Todo sincronizado';
+    if(sent&&tab==='fin'){busy=false;loadFin()}}
   catch(e){}finally{busy=false}}
 async function get(key,p){const c=JSON.parse(G(key)||'null');return{c,fetch:api(p).then(r=>{if(r.error)throw r.error;P(key,JSON.stringify(r));return r})}}
 async function load(){
-  ['hoy','ent','med','com'].forEach(t=>$('t-'+t).className=t===tab?'on':'');
+  ['hoy','ent','med','com','fin'].forEach(t=>$('t-'+t).className=t===tab?'on':'');
   $('ringbox').style.display=tab==='hoy'?'flex':'none';
   const d=new Date(day+'T12:00:00Z'),today=iso(new Date());
   $('d').textContent=d.toLocaleDateString('es-CO',{weekday:'long',day:'numeric',month:'short',timeZone:'UTC'});
@@ -116,6 +121,7 @@ async function load(){
     if(a.c&&b.c){plan=a.c;sets=b.c;mergePend();drawEnt()}
     try{plan=await a.fetch;sets=await b.fetch;mergePend();drawEnt();flush()}
     catch(e){if(bad(e))return;$('msg').textContent=(a.c&&b.c)?'Sin conexión: mostrando lo guardado':'Error: '+e}
+  }else if(tab==='fin'){await loadFin()
   }else if(tab==='com'){
     const a=await get('cm'+day,{action:'menu',date:day}),b=await get('mr'+day,{action:'mercado',date:day}),c=await get('pp'+day,{action:'prep',date:day});
     if(a.c&&b.c&&c.c){com={menu:a.c,mer:b.c,prep:c.c};mergeCom();drawCom()}
@@ -162,6 +168,87 @@ function cyc(k,n){const x=com[k].items[n],o=CIC[k],e=o[(o.indexOf(x.estado)+1)%3
   enqueue(k==='mer'?{action:'mercadoset',sem:com.mer.semana||day,item:x.item,estado:e}:{action:'prepset',sem:com.prep.semana,orden:x.orden,estado:e})}
 function addMer(){const v=$('nm').value.trim();if(!v)return;if(!com.mer.semana)com.mer.semana=day;
   if(!com.mer.items.some(x=>x.item===v))com.mer.items.push({item:v,estado:'Falta'});cacheCom();drawCom();enqueue({action:'mercadoadd',sem:com.mer.semana,item:v,estado:'Falta'})}
+// ---------- Finanzas ----------
+let fin={opts:{cats:[],cuentas:[],trm:''},movs:[],res:null,cierre:null,cob:{deben:[],debo:[]}},fsub='reg',ftipo='Gasto',fcob=null,fusd=false;
+const mes=()=>day.slice(0,7),cop=n=>(Number(n)||0).toLocaleString('es-CO'),uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+async function loadFin(){
+  const m=mes(),defs={reg:[['fo'+m,{action:'finopts',mes:m}],['fm',{action:'finmovs'}]],cob:[['fc',{action:'cobrar'}],['fo'+m,{action:'finopts',mes:m}]],mes:[['fr'+m,{action:'finmes',mes:m}]],cie:[['fk'+m,{action:'cierre',mes:m}]]}[fsub];
+  const gs=await Promise.all(defs.map(([k,p])=>get(k,p))),set=(i,r)=>{const k=defs[i][1].action;
+    if(k==='finopts')fin.opts=r;else if(k==='finmovs')fin.movs=r.filas;else if(k==='cobrar')fin.cob=r;else if(k==='finmes')fin.res=r;else fin.cierre=r};
+  if(gs.every(g=>g.c)){gs.forEach((g,i)=>set(i,g.c));drawFin()}
+  try{const rs=await Promise.all(gs.map(g=>g.fetch));rs.forEach((r,i)=>set(i,r));drawFin();flush()}
+  catch(e){if(bad(e))return;$('msg').textContent=gs.every(g=>g.c)?'Sin conexión: mostrando lo guardado':'Error: '+e}
+}
+function fgo(x){fsub=x;fcob=null;loadFin()}
+const cuOps=(sel,vacio)=>(vacio?'<option value="">—</option>':'')+fin.opts.cuentas.map(c=>`<option${c.n===sel?' selected':''}>${esc(c.n)}</option>`).join('');
+function drawFin(){
+  let h='<div class="seg">'+[['reg','✍️ Registrar'],['cob','🤝 Por cobrar'],['mes','📊 Mes'],['cie','🔒 Cierre']].map(([k,l])=>`<button class="${fsub===k?'on':''}" onclick="fgo('${k}')">${l}</button>`).join('')+'</div>';
+  if(fsub==='reg')h+=finReg();else if(fsub==='cob')h+=finCob();else if(fsub==='mes')h+=finMes();else h+=finCie();
+  $('view').innerHTML=h;
+}
+const catsDe=t=>t==='Traslado'?[{n:'Traslado entre cuentas'}]:fin.opts.cats.filter(c=>c.t===(t==='Reintegro'?'Gasto':t));
+function finReg(){
+  const t=ftipo,usd=fusd,dsd=['Gasto','Ahorro','Traslado'].includes(t),hac=['Ingreso','Reintegro','Ahorro','Traslado'].includes(t);
+  let h='<div class="card"><div class="tp">'+['Gasto','Ingreso','Reintegro','Ahorro','Traslado'].map(x=>`<button class="${x===t?'on':''}" onclick="ftipo='${x}';drawFin()">${{Gasto:'🛒',Ingreso:'💰',Reintegro:'↩️',Ahorro:'🐖',Traslado:'🔁'}[x]}<br>${x}</button>`).join('')+'</div>';
+  h+=`<div class="fld"><label>${usd?'USD':'Monto COP'}</label><input class="amt" id="f_m" type="number" inputmode="decimal" step="any" placeholder="0"></div>`;
+  if(usd)h+=`<div class="fld"><label>TRM de este movimiento</label><input id="f_trm" type="number" inputmode="decimal" step="any" value="${esc(fin.opts.trm)}"></div>`;
+  h+=`<label style="font-size:13px;color:var(--mu);display:block;margin-top:6px"><input type="checkbox" style="width:auto" ${usd?'checked':''} onchange="fusd=this.checked;drawFin()"> En dólares (USD)</label>`;
+  h+=`<div class="fld"><label>Categoría (elige o escribe una nueva)</label><input id="f_cat" list="f_cl" value="${t==='Traslado'?'Traslado entre cuentas':''}" placeholder="${t==='Gasto'?'Mercado, Vida social…':''}"><datalist id="f_cl">${catsDe(t).map(c=>`<option value="${esc(c.n)}">`).join('')}</datalist></div>`;
+  h+=`<div class="fld"><label>Detalle</label><input id="f_d" placeholder="qué fue"></div>`;
+  if(dsd)h+=`<div class="fld"><label>Sale de</label><select id="f_de">${cuOps(G('fd_'+t+'_de'),false)}</select></div>`;
+  if(hac)h+=`<div class="fld"><label>Entra a</label><select id="f_ha">${cuOps(G('fd_'+t+'_ha'),false)}</select></div>`;
+  h+=`<div class="fld"><label>Fecha</label><input id="f_f" type="date" value="${day}"></div>`;
+  h+=`<div class="fld"><label>Mes contable (solo si es de otro mes, AAAAMM)</label><input id="f_mes" type="number" inputmode="numeric" placeholder="${day.slice(0,4)+day.slice(5,7)}"></div>`;
+  h+='<button class="btn" onclick="saveMov()">Guardar movimiento</button></div>';
+  const pend=queue.filter(x=>x.p.action==='finmov').map(x=>x.p);
+  h+='<div class="sec">Últimos movimientos</div><div class="card">'+(pend.map(p=>`<div class="row"><div class="k">⏳</div><div class="v">${esc(p.tipo)} · ${esc(p.cat)}<div class="h">${esc(p.detalle||'')}</div></div><b>${p.usd?'US$'+esc(p.usd):cop(p.cop)}</b></div>`).join(''))
+   +fin.movs.map(m=>`<div class="row"><div class="k">${esc(m.fecha.slice(0,6))}</div><div class="v">${esc(m.tipo)} · ${esc(m.cat)}<div class="h">${esc(m.detalle)}${m.desde||m.hacia?' · '+esc(m.desde)+(m.desde&&m.hacia?' → ':'')+esc(m.hacia):''}</div></div><b>${esc(m.cop)}</b></div>`).join('')+'</div>';
+  return h;
+}
+function saveMov(){
+  const t=ftipo,v=id=>($(id)?$(id).value.trim():''),de=$('f_de')?v('f_de'):'',ha=$('f_ha')?v('f_ha'):'',cat=v('f_cat'),m=v('f_m');
+  if(!m||+m<=0){$('msg').textContent='Escribe el monto.';return}
+  if(!cat){$('msg').textContent='Falta la categoría.';return}
+  if(['Ahorro','Traslado'].includes(t)&&de===ha){$('msg').textContent='Desde y hacia no pueden ser la misma cuenta.';return}
+  const p={action:'finmov',uid:uid(),date:v('f_f')||day,tipo:t,cat,detalle:v('f_d'),desde:de,hacia:ha,mes:v('f_mes')};
+  if(fusd){p.usd=m;p.trm=v('f_trm');if(!p.trm){$('msg').textContent='Falta la TRM.';return}}else p.cop=m;
+  if(de)P('fd_'+t+'_de',de);if(ha)P('fd_'+t+'_ha',ha);
+  enqueue(p);$('msg').textContent='✓ Guardado (se sincroniza solo)';drawFin();
+}
+function finCob(){
+  let h='';const dn=fin.cob.deben,db=fin.cob.debo;
+  h+='<div class="sec">Me deben</div><div class="card">';
+  const pd=dn.filter(x=>x.pend>0),tp=pd.reduce((a,x)=>a+x.pend,0);
+  h+=`<div class="o">Pendiente: <b>${cop(tp)}</b>. Prestar = Traslado a «Por cobrar». Si te devuelven un préstamo, escoge «Devolución».</div>`;
+  h+=pd.map(x=>fcob===x.row?`<div class="card" style="margin:8px 0"><b>${esc(x.quien)} · ${esc(x.concepto)}</b><div class="fld"><label>Cuánto te pagó (pendiente ${cop(x.pend)})</label><input class="amt" id="c_m" type="number" inputmode="decimal" value="${x.pend}"></div>
+    <div class="fld"><label>Qué fue</label><select id="c_modo" onchange="$('c_cat').parentNode.style.display=this.value==='traslado'?'none':'block'"><option value="traslado">Devolución de un préstamo (Traslado)</option><option value="reintegro">Reintegro de un gasto mío</option><option value="ingreso">Ingreso (no era gasto mío)</option></select></div>
+    <div class="fld" style="display:none"><label>Categoría</label><input id="c_cat" list="f_cl" placeholder="la del gasto original"><datalist id="f_cl">${fin.opts.cats.map(c=>`<option value="${esc(c.n)}">`).join('')}</datalist></div>
+    <div class="fld"><label>Entra a</label><select id="c_ha">${cuOps(G('fd_cob_ha'),false)}</select></div>
+    <button class="btn" onclick="doCobro(${x.row})">Confirmar cobro</button><button class="btn2" onclick="fcob=null;drawFin()">Cancelar</button></div>`
+   :`<div class="row"><div class="v">${esc(x.quien)} · ${esc(x.concepto)}<div class="h">${x.fecha.slice(5)}</div></div><b>${cop(x.pend)}</b>${x.row?`<button class="chip" onclick="fcob=${x.row};drawFin()">Cobrar</button>`:'<span class="chip">⏳</span>'}</div>`).join('')||'<div class="o">Nadie te debe 🎉</div>';
+  h+=`<div class="fld"><label>Agregar: ¿quién?</label><input id="a_q"></div><div class="fld"><label>Concepto</label><input id="a_c"></div><div class="fld"><label>Monto</label><input id="a_m" type="number" inputmode="decimal"></div>
+   <div class="fld"><label>Sacado de mi cuenta (si prestaste plata; si es solo cuenta por cobrar déjalo en —)</label><select id="a_de">${cuOps('',true)}</select></div><button class="btn2" onclick="addCob('deben')">+ Agregar</button></div>`;
+  h+='<div class="sec">Yo debo</div><div class="card">';
+  h+=db.filter(x=>x.pend>0).map(x=>`<div class="row"><div class="v">${esc(x.quien)} · ${esc(x.concepto)}</div><b>${cop(x.pend)}</b>${x.row?`<button class="chip" onclick="pagoDebo(${x.row},${x.pend})">Pagué</button>`:'<span class="chip">⏳</span>'}</div>`).join('')||'<div class="o">No debes nada 🎉</div>';
+  h+=`<div class="fld"><label>Agregar: ¿a quién?</label><input id="b_q"></div><div class="fld"><label>Concepto</label><input id="b_c"></div><div class="fld"><label>Monto</label><input id="b_m" type="number" inputmode="decimal"></div><button class="btn2" onclick="addCob('debo')">+ Agregar</button><div class="o" style="margin-top:8px">«Pagué» solo baja la deuda aquí. Registra el pago como Gasto en ✍️ Registrar.</div></div>`;
+  return h;
+}
+function doCobro(row){const m=$('c_m').value,modo=$('c_modo').value,cat=$('c_cat').value.trim(),ha=$('c_ha').value;
+  if(!m||+m<=0)return;if(modo==='reintegro'&&!cat){$('msg').textContent='Falta la categoría del gasto original.';return}
+  P('fd_cob_ha',ha);const x=fin.cob.deben.find(r=>r.row===row);x.cobrado+=+m;x.pend-=+m;P('fc',JSON.stringify(fin.cob));fcob=null;
+  enqueue({action:'cobro',uid:uid(),row,abono:m,modo,cat,hacia:ha,date:iso(new Date())});drawFin()}
+function addCob(l){const d=l==='deben',q=$(d?'a_q':'b_q').value.trim(),c=$(d?'a_c':'b_c').value.trim(),m=$(d?'a_m':'b_m').value;
+  if(!q||!m||+m<=0){$('msg').textContent='Faltan quién y monto.';return}
+  const p={action:'cobraradd',uid:uid(),lista:l,date:iso(new Date()),quien:q,concepto:c,monto:m};if(d&&$('a_de').value)p.desde=$('a_de').value;
+  fin.cob[l].push({row:0,fecha:p.date,quien:q,concepto:c,monto:+m,cobrado:0,pend:+m});P('fc',JSON.stringify(fin.cob));enqueue(p);drawFin()}
+function pagoDebo(row,pend){const v=prompt('¿Cuánto pagaste? (pendiente '+cop(pend)+')',pend);if(!v||+v<=0)return;
+  const x=fin.cob.debo.find(r=>r.row===row);x.pend-=+v;P('fc',JSON.stringify(fin.cob));enqueue({action:'pagodebo',uid:uid(),row,abono:v});drawFin()}
+function finMes(){const r=fin.res;if(!r)return '<div class="card"><div class="o">Cargando…</div></div>';
+  return `<div class="card"><h3>${esc(r.mes)}</h3><div class="o">${esc(r.sem)}</div><table><tr><th></th><th>Plan</th><th>Real</th><th>Dif.</th></tr>${r.res.slice(1).map(x=>`<tr><td style="text-align:left">${esc(x[0])}</td><td>${esc(x[1])}</td><td>${esc(x[2])}</td><td class="${String(x[3]).startsWith('-')?'neg':'pos'}">${esc(x[3])}</td></tr>`).join('')}</table></div>
+  <div class="card">${r.extra.map(x=>`<div class="row"><div class="v">${esc(x[0])}</div><b>${esc(x[1])}</b></div>`).join('')}</div>`}
+function finCie(){const c=fin.cierre;if(!c)return '<div class="card"><div class="o">Cargando…</div></div>';
+  return `<div class="card"><h3>Cierre ${esc(c.mes)}</h3><div class="o">Último día del mes: escribe el saldo real de cada app (USD en dólares). Se guarda al salir de la casilla. Meta: diferencia en 0 o explicada.</div>`+c.cuentas.map((a,i)=>`<div class="row" style="flex-wrap:wrap"><div class="v">${esc(a.n)}<div class="h">${esc(a.g)} · ${esc(a.m)} · esperado ${esc(a.exp)}${a.dif&&a.dif!=='-'?' · dif '+esc(a.dif):''}</div></div><input style="width:120px" type="number" inputmode="decimal" step="any" value="${esc(a.real)}" onchange="saveCierre(${i},this.value)"></div>`).join('')+'</div>'}
+function saveCierre(i,v){const a=fin.cierre.cuentas[i];a.real=v;P('fk'+fin.cierre.mes,JSON.stringify(fin.cierre));enqueue({action:'cierreset',mes:fin.cierre.mes,cuenta:a.n,real:v});$('msg').textContent='✓ '+a.n+' guardado'}
 function draw(){
   const n=items.filter(i=>i.hecho).length,p=items.length?Math.round(100*n/items.length):0;
   $('pct').textContent=p+'%';$('sub').textContent=n+' de '+items.length+' actividades';
