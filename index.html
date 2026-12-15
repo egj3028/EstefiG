@@ -64,7 +64,7 @@ nav.tabs button.on{color:var(--p);font-weight:700}nav.tabs b{display:block;font-
 // OJO: no usar localStorage.key (choca con el método nativo key()); siempre getItem/setItem.
 const $=id=>document.getElementById(id),L=localStorage,G=k=>L.getItem(k),P=(k,v)=>L.setItem(k,v);
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-let day=iso(new Date()),tab='hoy',items=[],plan=null,sets={hoy:[],prev:{}},meds=[],editing=new Set(),busy=false;
+let day=iso(new Date()),tab='hoy',items=[],plan=null,sets={hoy:[],prev:{}},meds=[],editing=new Set(),extra={},busy=false;
 let queue=JSON.parse(G('q')||'[]').map(x=>x.p?x:{p:{action:'check',date:x.date,id:x.id,title:x.title,done:x.done?1:0}});
 function iso(d){return new Date(d.getTime()-5*3600e3).toISOString().slice(0,10)} // America/Bogota (UTC-5)
 function api(p){return fetch(G('url')+'?'+new URLSearchParams({key:G('clave'),...p})).then(r=>r.json())}
@@ -81,7 +81,7 @@ async function login(){
 }
 function logout(){L.removeItem('clave');showLogin('Sesión cerrada.')}
 function bad(e){if(e!=='clave')return false;showLogin('La clave guardada ya no coincide con la del script. Entra de nuevo.');return true}
-function mv(n){const d=new Date(day+'T12:00:00Z');d.setUTCDate(d.getUTCDate()+n);day=d.toISOString().slice(0,10);editing.clear();load()}
+function mv(n){const d=new Date(day+'T12:00:00Z');d.setUTCDate(d.getUTCDate()+n);day=d.toISOString().slice(0,10);editing.clear();extra={};load()}
 function go(t){tab=t;load()}
 function pend(){if(queue.length)$('msg').textContent='⏳ '+queue.length+' cambio(s) por sincronizar'}
 function enqueue(p){p.ts=new Date().toISOString();queue.push({p});P('q',JSON.stringify(queue));pend();flush()}
@@ -145,7 +145,8 @@ function drawEnt(){
       }else{
         const rl=/seg|\d+\s*s\b/.test(e.nombre+' '+e.obj)?'segundos':/lado/.test(e.obj)?'reps c/lado':'reps';
         h+=`<div class="lbl"><i></i><i>kg</i><i>${rl}</i><i>RIR</i><i>hecha</i></div>`;
-        for(let n=1;n<=e.series;n++){
+        const tot=Math.max(e.series,...hoy.map(x=>Number(x.serie)))+(extra[e.nombre]||0);
+        for(let n=1;n<=tot;n++){
           const cur=hoy.find(x=>Number(x.serie)===n),pr=pv?(pv.sets.find(x=>Number(x.serie)===n)||{}):{};
           const kg=cur?cur.peso:(pr.peso??''),rp=cur?cur.reps:(pr.reps??defReps(e.obj)),rir=cur?cur.rir:'';
           h+=`<div class="set" data-n="${n}"><span>${n}</span>
@@ -153,6 +154,7 @@ function drawEnt(){
           <input type="number" inputmode="numeric" value="${esc(rp)}">
           <input type="number" inputmode="numeric" placeholder="${esc(pr.rir??'')}" value="${esc(rir)}">
           <button class="tick${cur?' on':''}" onclick="this.classList.toggle('on')">✓</button></div>`}
+        h+=fut?'':`<button class="btn2" onclick="extra[plan.sesiones[${si}].ej[${ei}].nombre]=(extra[plan.sesiones[${si}].ej[${ei}].nombre]||0)+1;editing.add(plan.sesiones[${si}].ej[${ei}].nombre);drawEnt()">+ Serie extra</button>`;
         h+=fut?'<div class="o">Vista previa: podrás registrar ese día.</div>':`<button class="btn" onclick="registrar(${si},${ei})">${hoy.length?'Guardar cambios':'Registrar'}</button>`;
       }
       h+='</div>'});
@@ -172,7 +174,7 @@ function registrar(si,ei){
     if(on&&(kg||reps||rir)){sets.hoy.push({ej:e.nombre,serie:n,peso:kg,reps,rir});enqueue({action:'setlog',date:day,ses:s.nombre,ej:e.nombre,serie:n,reps,peso:kg,rir})}
     else if(had)enqueue({action:'setlog',date:day,ses:s.nombre,ej:e.nombre,serie:n,reps:'',peso:'',rir:''});
   });
-  P('s'+day,JSON.stringify(sets));editing.delete(e.nombre);drawEnt();
+  P('s'+day,JSON.stringify(sets));editing.delete(e.nombre);delete extra[e.nombre];drawEnt();
 }
 const MC=[['peso','Peso kg'],['cintura','Cintura cm (ombligo)'],['cadera','Cadera cm'],['gluteo','Glúteo cm'],['muslo','Muslo cm'],['pantorrilla','Pantorrilla cm'],['brazo','Brazo cm'],['dolor','Dolor espalda/cuello 0–10']];
 function drawMed(){
