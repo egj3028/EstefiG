@@ -5,13 +5,14 @@
 <title>EstefiG</title>
 <style>
 :root{--p:#7c5cff;--bg:#faf7ff;--card:#fff;--tx:#241b3a;--mu:#7d7596;--ok:#2fb67c}
-*{box-sizing:border-box}body{margin:0;font:16px system-ui,sans-serif;background:var(--bg);color:var(--tx);padding-bottom:40px}
+*{box-sizing:border-box}body{margin:0;font:16px system-ui,sans-serif;background:var(--bg);color:var(--tx);padding-bottom:90px}
 header{background:var(--p);color:#fff;padding:18px 16px 22px;border-radius:0 0 24px 24px}
 .nav{display:flex;justify-content:space-between;align-items:center}
 .nav button{background:#ffffff33;border:0;color:#fff;font-size:20px;border-radius:12px;width:40px;height:40px}
 h1{font-size:18px;margin:0;text-transform:capitalize}
 .ring{display:flex;align-items:center;gap:16px;margin-top:14px}
 .ring svg{width:92px;height:92px}.pct{font-size:30px;font-weight:700}.sub{opacity:.85;font-size:14px}
+.hdr2{margin-top:10px;font-size:15px;opacity:.95}
 ul{list-style:none;margin:14px 12px;padding:0}
 li{display:flex;align-items:center;gap:12px;background:var(--card);border-radius:16px;padding:14px;margin-bottom:8px;box-shadow:0 1px 3px #0001}
 li.now{outline:2px solid var(--p)}li.done{opacity:.55}li.done .t{text-decoration:line-through}
@@ -19,46 +20,118 @@ li.now{outline:2px solid var(--p)}li.done{opacity:.55}li.done .t{text-decoration
 li.done .box{background:var(--ok);border-color:var(--ok)}
 .h{font-size:12px;color:var(--mu)}.t{font-size:15px}
 #msg{text-align:center;color:var(--mu);font-size:13px;margin:8px}
-#cfg{display:none;padding:20px}#cfg input{width:100%;padding:12px;margin:6px 0 14px;border:1px solid #cbc3e6;border-radius:10px;font-size:15px}
+.card{background:var(--card);border-radius:16px;padding:14px;margin:10px 12px;box-shadow:0 1px 3px #0001}
+.card h3{margin:0 0 2px;font-size:16px}.card .o{color:var(--mu);font-size:13px;margin-bottom:8px}
+.ses{margin:14px 14px 0;font-weight:700;color:var(--p)}.nota{margin:6px 14px;color:var(--mu);font-size:13px}
+.set{display:grid;grid-template-columns:22px 1fr 1fr 1fr 22px;gap:6px;align-items:center;margin-bottom:6px}
+.set span{color:var(--mu);font-size:13px}.set .c{color:var(--ok);font-weight:700;visibility:hidden}.set.ok .c{visibility:visible}
+input{width:100%;padding:10px 6px;border:1px solid #cbc3e6;border-radius:10px;font-size:16px;text-align:center;background:#fff;color:var(--tx)}
+.lbl{display:grid;grid-template-columns:22px 1fr 1fr 1fr 22px;gap:6px;font-size:11px;color:var(--mu);text-align:center;margin-bottom:4px}
+.prev{font-size:12px;color:var(--mu);margin-bottom:8px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.grid label{font-size:12px;color:var(--mu)}
+.btn{background:var(--p);color:#fff;border:0;padding:12px 20px;border-radius:12px;font-size:16px;width:100%;margin-top:10px}
+table{width:100%;border-collapse:collapse;font-size:12px}td,th{padding:6px 4px;border-bottom:1px solid #eee;text-align:center}
+#cfg{display:none;padding:20px}#cfg input{margin:6px 0 14px;text-align:left;padding:12px}
 #cfg button{background:var(--p);color:#fff;border:0;padding:12px 20px;border-radius:12px;font-size:16px}
 .gear{background:none;border:0;color:var(--mu);display:block;margin:20px auto;font-size:13px}
+nav.tabs{position:fixed;bottom:0;left:0;right:0;display:flex;background:#fff;border-top:1px solid #e6e0f5;padding-bottom:env(safe-area-inset-bottom)}
+nav.tabs button{flex:1;background:none;border:0;padding:12px 0;font-size:13px;color:var(--mu)}
+nav.tabs button.on{color:var(--p);font-weight:700}nav.tabs b{display:block;font-size:20px}
 </style></head><body>
-<div id="cfg"><h1>Configurar EstefiG</h1><p>URL de tu Apps Script (termina en /exec)</p><input id="u"><p>Clave</p><input id="k" type="password"><button onclick="save()">Guardar</button></div>
+<div id="cfg"><h1>Configurar EstefiG</h1><p>URL de tu Apps Script (termina en /exec)</p><input id="u"><p>Clave</p><input id="k" type="password" name="password" autocomplete="current-password"><button onclick="save()">Guardar</button></div>
 <div id="app" style="display:none">
 <header><div class="nav"><button onclick="mv(-1)">‹</button><h1 id="d"></h1><button onclick="mv(1)">›</button></div>
-<div class="ring"><svg viewBox="0 0 36 36"><circle cx="18" cy="18" r="15.9" fill="none" stroke="#ffffff44" stroke-width="3.5"/>
+<div class="ring" id="ringbox"><svg viewBox="0 0 36 36"><circle cx="18" cy="18" r="15.9" fill="none" stroke="#ffffff44" stroke-width="3.5"/>
 <circle id="arc" cx="18" cy="18" r="15.9" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-dasharray="0 100" transform="rotate(-90 18 18)"/></svg>
-<div><div class="pct" id="pct">0%</div><div class="sub" id="sub"></div></div></div></header>
-<div id="msg"></div><ul id="list"></ul>
+<div><div class="pct" id="pct">0%</div><div class="sub" id="sub"></div></div></div>
+<div class="hdr2" id="hdr2"></div></header>
+<div id="msg"></div><div id="view"></div>
 <button class="gear" onclick="document.getElementById('cfg').style.display='block';document.getElementById('app').style.display='none'">⚙ configuración</button>
+<nav class="tabs"><button id="t-hoy" onclick="go('hoy')"><b>✅</b>Hoy</button><button id="t-ent" onclick="go('ent')"><b>🏋️</b>Entreno</button><button id="t-med" onclick="go('med')"><b>📏</b>Medidas</button></nav>
 </div>
 <script>
-const $=id=>document.getElementById(id);
-const ls=localStorage;let day=iso(new Date()),items=[],queue=JSON.parse(ls.q||'[]');
-function iso(d){const o=new Date(d.getTime()-5*3600e3);return o.toISOString().slice(0,10)} // America/Bogota (UTC-5)
+const $=id=>document.getElementById(id),ls=localStorage;
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let day=iso(new Date()),tab='hoy',items=[],plan=null,sets={hoy:[],prev:{}},meds=[];
+let queue=JSON.parse(ls.q||'[]').map(x=>x.p?x:{p:{action:'check',date:x.date,id:x.id,title:x.title,done:x.done?1:0}});
+function iso(d){return new Date(d.getTime()-5*3600e3).toISOString().slice(0,10)} // America/Bogota (UTC-5)
 function api(p){return fetch(ls.url+'?'+new URLSearchParams({key:ls.key,...p})).then(r=>r.json())}
 function save(){ls.url=$('u').value.trim();ls.key=$('k').value.trim();$('cfg').style.display='none';start()}
 function mv(n){const d=new Date(day+'T12:00:00Z');d.setUTCDate(d.getUTCDate()+n);day=d.toISOString().slice(0,10);load()}
+function go(t){tab=t;load()}
+function enqueue(p){queue.push({p});ls.q=JSON.stringify(queue);flush()}
+async function flush(){while(queue.length){try{const r=await api(queue[0].p);if(r.error)throw r.error;queue.shift();ls.q=JSON.stringify(queue)}catch(e){return}}}
+async function get(key,p){const c=JSON.parse(ls[key]||'null');return{c,fetch:api(p).then(r=>{if(r.error)throw r.error;ls[key]=JSON.stringify(r);return r})}}
 async function load(){
-  const c=JSON.parse(ls['c'+day]||'null');if(c){items=c;draw()}
-  try{const r=await api({date:day});if(r.error)throw r.error;
-    const pend=queue.filter(x=>x.date===day);r.items.forEach(i=>{const q=pend.filter(x=>x.id===i.id).pop();if(q)i.hecho=q.done});
-    items=r.items;ls['c'+day]=JSON.stringify(items);$('msg').textContent='';draw();flush()}
-  catch(e){$('msg').textContent=c?'Sin conexión: mostrando lo guardado':'Error: '+e}
+  ['hoy','ent','med'].forEach(t=>$('t-'+t).className=t===tab?'on':'');
+  $('ringbox').style.display=tab==='hoy'?'flex':'none';
+  const d=new Date(day+'T12:00:00Z');$('d').textContent=d.toLocaleDateString('es-CO',{weekday:'long',day:'numeric',month:'short',timeZone:'UTC'});
+  $('hdr2').textContent='';$('msg').textContent='';
+  if(tab==='hoy'){
+    const g=await get('c'+day,{date:day});if(g.c){items=g.c.items||g.c;draw()}
+    try{const r=await g.fetch;const pend=queue.filter(x=>x.p.action==='check'&&x.p.date===day).map(x=>x.p);
+      r.items.forEach(i=>{const q=pend.filter(x=>x.id===i.id).pop();if(q)i.hecho=q.done==1});items=r.items;ls['c'+day]=JSON.stringify(r);draw();flush()}
+    catch(e){$('msg').textContent=g.c?'Sin conexión: mostrando lo guardado':'Error: '+e}
+  }else if(tab==='ent'){
+    const a=await get('p'+day,{action:'plan',date:day}),b=await get('s'+day,{action:'sets',date:day});
+    if(a.c&&b.c){plan=a.c;sets=b.c;drawEnt()}
+    try{plan=await a.fetch;sets=await b.fetch;drawEnt();flush()}catch(e){$('msg').textContent=(a.c&&b.c)?'Sin conexión: mostrando lo guardado':'Error: '+e}
+  }else{
+    const g=await get('m',{action:'medidas'});if(g.c){meds=g.c.filas;drawMed()}
+    try{meds=(await g.fetch).filas;drawMed();flush()}catch(e){$('msg').textContent=g.c?'Sin conexión: mostrando lo guardado':'Error: '+e}
+  }
 }
 function draw(){
-  const d=new Date(day+'T12:00:00Z');$('d').textContent=d.toLocaleDateString('es-CO',{weekday:'long',day:'numeric',month:'short',timeZone:'UTC'});
   const n=items.filter(i=>i.hecho).length,p=items.length?Math.round(100*n/items.length):0;
   $('pct').textContent=p+'%';$('sub').textContent=n+' de '+items.length+' actividades';
   $('arc').setAttribute('stroke-dasharray',p+' 100');
   const now=new Date(Date.now()-5*3600e3).toISOString().slice(11,16),today=day===iso(new Date());
   const cur=today?items.find(i=>!i.hecho&&i.fin>now):null;
-  $('list').innerHTML=items.map(i=>`<li class="${i.hecho?'done ':''}${cur===i?'now':''}" onclick="tog('${i.id}')"><div class="box">${i.hecho?'✓':''}</div><div><div class="t">${i.titulo.replace(/</g,'&lt;')}</div><div class="h">${i.ini}–${i.fin}</div></div></li>`).join('');
+  $('view').innerHTML='<ul>'+items.map(i=>`<li class="${i.hecho?'done ':''}${cur===i?'now':''}" onclick="tog('${i.id}')"><div class="box">${i.hecho?'✓':''}</div><div><div class="t">${esc(i.titulo)}</div><div class="h">${i.ini}–${i.fin}</div></div></li>`).join('')+'</ul>';
 }
-function tog(id){const i=items.find(x=>x.id===id);i.hecho=!i.hecho;ls['c'+day]=JSON.stringify(items);draw();
-  queue.push({date:day,id,title:i.titulo,done:i.hecho});ls.q=JSON.stringify(queue);flush()}
-async function flush(){while(queue.length){const q=queue[0];
-  try{const r=await api({action:'check',date:q.date,id:q.id,title:q.title,done:q.done?1:0});if(r.error)throw r.error;queue.shift();ls.q=JSON.stringify(queue)}catch(e){return}}}
+function tog(id){const i=items.find(x=>x.id===id);i.hecho=!i.hecho;ls['c'+day]=JSON.stringify({fecha:day,items});draw();
+  enqueue({action:'check',date:day,id,title:i.titulo,done:i.hecho?1:0})}
+function drawEnt(){
+  if(plan.descanso){$('view').innerHTML='<div class="card"><h3>Descanso 😌</h3><div class="o">Hoy no hay sesión planeada en tu plan (viernes = descanso total).</div></div>';return}
+  let h=plan.nota?`<div class="nota">${esc(plan.nota)}</div>`:'';
+  plan.sesiones.forEach((s,si)=>{
+    h+=`<div class="ses">${esc(s.nombre)}</div>`;
+    if(!s.ej.length)h+='<div class="card"><div class="o">Movilidad (cat-cow, rotación torácica, apertura de pecho, chin tuck, 90/90, foam roller) y caminata. Márcala en el checklist.</div></div>';
+    s.ej.forEach((e,ei)=>{
+      const pv=sets.prev[e.nombre],hoy=sets.hoy.filter(x=>x.ej===e.nombre);
+      const pt=pv?'Última vez ('+pv.fecha.slice(5)+'): '+pv.sets.sort((a,b)=>a.serie-b.serie).map(x=>(x.peso!==''?x.peso+'kg×':'')+x.reps).join(' · '):'Sin registro previo';
+      h+=`<div class="card"><h3>${esc(e.nombre)}</h3><div class="o">${esc(e.obj)}</div><div class="prev">${esc(pt)}</div><div class="lbl"><i></i><i>kg</i><i>reps/seg</i><i>RIR</i><i></i></div>`;
+      for(let n=1;n<=e.series;n++){
+        const cur=hoy.find(x=>x.serie==n)||{},pr=pv?(pv.sets.find(x=>x.serie==n)||{}):{};
+        h+=`<div class="set${cur.reps!==undefined&&cur.reps!==''?' ok':''}" data-s="${si}" data-e="${ei}" data-n="${n}"><span>${n}</span>
+        <input type="number" inputmode="decimal" step="any" placeholder="${pr.peso??''}" value="${cur.peso??''}">
+        <input type="number" inputmode="numeric" placeholder="${pr.reps??''}" value="${cur.reps??''}">
+        <input type="number" inputmode="numeric" placeholder="${pr.rir??''}" value="${cur.rir??''}"><span class="c">✓</span></div>`}
+      h+='</div>'});
+  });
+  $('view').innerHTML=h;
+}
+document.addEventListener('change',ev=>{
+  const row=ev.target.closest('.set');if(!row||!plan)return;
+  const s=plan.sesiones[row.dataset.s],e=s.ej[row.dataset.e],[kg,reps,rir]=[...row.querySelectorAll('input')].map(i=>i.value);
+  const x={ej:e.nombre,serie:+row.dataset.n,peso:kg,reps,rir};
+  sets.hoy=sets.hoy.filter(y=>!(y.ej===x.ej&&y.serie===x.serie));sets.hoy.push(x);ls['s'+day]=JSON.stringify(sets);
+  row.classList.toggle('ok',reps!=='');
+  enqueue({action:'setlog',date:day,ses:s.nombre,ej:x.ej,serie:x.serie,reps,peso:kg,rir});
+});
+const MC=[['peso','Peso kg'],['cintura','Cintura cm (ombligo)'],['cadera','Cadera cm'],['gluteo','Glúteo cm'],['muslo','Muslo cm'],['pantorrilla','Pantorrilla cm'],['brazo','Brazo cm'],['dolor','Dolor espalda/cuello 0–10']];
+function drawMed(){
+  const cur=meds.find(m=>m.fecha===day)||{},fechas=['2026-12-20','2027-01-03','2027-01-17','2027-01-31'],prox=fechas.find(f=>f>=iso(new Date()));
+  $('hdr2').textContent=prox?'Próxima medición planeada: '+prox+' (domingo, en ayunas)':'';
+  let h='<div class="card"><h3>Medidas del día</h3><div class="o">Mismas condiciones: domingo, mañana, en ayunas, mismo punto de la cinta.</div><div class="grid">'+MC.map(([k,l])=>`<div><label>${l}</label><input id="m_${k}" type="number" inputmode="decimal" step="any" value="${cur[k]??''}"></div>`).join('')+'</div><button class="btn" onclick="saveMed()">Guardar medidas</button></div>';
+  h+='<div class="card"><h3>Historial</h3><table><tr><th>Fecha</th><th>Peso</th><th>Cint.</th><th>Cad.</th><th>Glút.</th><th>Mus.</th><th>Pant.</th><th>Bra.</th><th>Dol.</th></tr>'+meds.slice(0,10).map(m=>`<tr><td>${m.fecha.slice(5)}</td>`+MC.map(([k])=>`<td>${m[k]??''}</td>`).join('')+'</tr>').join('')+'</table></div>';
+  $('view').innerHTML=h;
+}
+function saveMed(){
+  const p={action:'medida',date:day},o={fecha:day};MC.forEach(([k])=>{p[k]=$('m_'+k).value;o[k]=p[k]===''?'':+p[k]});
+  meds=meds.filter(m=>m.fecha!==day);meds.unshift(o);meds.sort((a,b)=>a.fecha<b.fecha?1:-1);ls.m=JSON.stringify({filas:meds});
+  enqueue(p);drawMed();$('msg').textContent='Guardado ✓';
+}
 function start(){if(!ls.url||!ls.key){$('cfg').style.display='block';return}$('app').style.display='block';load()}
 addEventListener('online',flush);if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js');start();
 </script></body></html>
