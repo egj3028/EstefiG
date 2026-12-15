@@ -59,7 +59,7 @@ function api(p){return fetch(ls.url+'?'+new URLSearchParams({key:ls.key,...p})).
 function save(){ls.url=$('u').value.trim();ls.key=$('k').value.trim();$('cfg').style.display='none';start()}
 function mv(n){const d=new Date(day+'T12:00:00Z');d.setUTCDate(d.getUTCDate()+n);day=d.toISOString().slice(0,10);load()}
 function go(t){tab=t;load()}
-function enqueue(p){queue.push({p});ls.q=JSON.stringify(queue);flush()}
+function enqueue(p){p.ts=new Date().toISOString();queue.push({p});ls.q=JSON.stringify(queue);flush()}
 async function flush(){while(queue.length){try{const r=await api(queue[0].p);if(r.error)throw r.error;queue.shift();ls.q=JSON.stringify(queue)}catch(e){return}}}
 async function get(key,p){const c=JSON.parse(ls[key]||'null');return{c,fetch:api(p).then(r=>{if(r.error)throw r.error;ls[key]=JSON.stringify(r);return r})}}
 async function load(){

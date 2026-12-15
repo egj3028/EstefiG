@@ -14,16 +14,21 @@ const SESIONES = {
 // Antes del 18 ene 2027 (sin Comfama) y desde el 18 ene (con Comfama). 1=lun ... 7=dom. Viernes = descanso.
 const SEMANA_A = { 1: ['A'], 2: ['B'], 3: ['C'], 4: ['D'], 5: [], 6: ['E'], 7: ['F'] };
 const SEMANA_B = { 1: [], 2: ['B', 'C'], 3: [], 4: ['D'], 5: [], 6: ['A', 'E'], 7: ['F'] };
-const H_ENT = ['Fecha', 'Sesion', 'Ejercicio', 'Serie', 'Reps/seg', 'Peso kg', 'RIR'];
+const H_ENT = ['Fecha', 'Sesion', 'Ejercicio', 'Serie', 'Reps/seg', 'Peso kg', 'RIR', 'Registrado', 'Actualizado'];
 const MED_CAMPOS = ['peso', 'cintura', 'cadera', 'gluteo', 'muslo', 'pantorrilla', 'brazo', 'dolor'];
-const H_MED = ['Fecha', 'Peso kg', 'Cintura cm', 'Cadera cm', 'Glúteo cm', 'Muslo cm', 'Pantorrilla cm', 'Brazo cm', 'Dolor espalda/cuello 0-10'];
+const H_MED = ['Fecha', 'Peso kg', 'Cintura cm', 'Cadera cm', 'Glúteo cm', 'Muslo cm', 'Pantorrilla cm', 'Brazo cm', 'Dolor espalda/cuello 0-10', 'Registrado', 'Actualizado'];
 
 function hojaN_(nombre, enc) {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   let sh = ss.getSheetByName(nombre);
   if (!sh) { sh = ss.insertSheet(nombre); sh.appendRow(enc); sh.setFrozenRows(1); }
+  else if (sh.getRange(1, 1, 1, enc.length).getValues()[0].join('|') !== enc.join('|')) sh.getRange(1, 1, 1, enc.length).setValues([enc]);
   return sh;
 }
+// Momento exacto en que registraste (hora del celular si viene, para que funcione sin conexión)
+function ts_(p) { const d = p && p.ts ? new Date(p.ts) : new Date(); return Utilities.formatDate(isNaN(d) ? new Date() : d, TZ, 'yyyy-MM-dd HH:mm:ss'); }
+// Línea de tiempo: cada cambio queda registrado y nunca se borra
+function log_(p, hoja, clave, datos) { hojaN_('Historial', ['Momento', 'Hoja', 'Clave', 'Datos']).appendRow([ts_(p), hoja, clave, JSON.stringify(datos)]); }
 const f_ = v => v instanceof Date ? Utilities.formatDate(v, TZ, 'yyyy-MM-dd') : String(v);
 const num_ = v => (v === '' || v == null) ? '' : Number(v);
 
@@ -71,11 +76,11 @@ function check_(p) {
   const hecho = p.done === '1', datos = sh.getDataRange().getValues();
   for (let i = 1; i < datos.length; i++) {
     if (f_(datos[i][0]) === p.date && datos[i][1] === p.id) {
-      sh.getRange(i + 1, 4, 1, 2).setValues([[hecho, hecho ? new Date() : '']]);
+      sh.getRange(i + 1, 4, 1, 2).setValues([[hecho, hecho ? ts_(p) : '']]);
       return { ok: true };
     }
   }
-  sh.appendRow([p.date, p.id, p.title || '', hecho, hecho ? new Date() : '']);
+  sh.appendRow([p.date, p.id, p.title || '', hecho, hecho ? ts_(p) : '']);
   return { ok: true };
 }
 
@@ -94,14 +99,21 @@ function plan_(fecha) {
 }
 
 function setlog_(p) {
-  const sh = hojaN_('Entrenamiento', H_ENT), datos = sh.getDataRange().getValues();
+  const sh = hojaN_('Entrenamiento', H_ENT), datos = sh.getDataRange().getValues(), ahora = ts_(p);
   const fila = [p.date, p.ses || '', p.ej, Number(p.serie), num_(p.reps), num_(p.peso), num_(p.rir)];
+  const vacio = !p.reps && !p.peso && !p.rir;
+  log_(p, 'Entrenamiento', p.date + ' | ' + p.ej + ' | serie ' + p.serie, vacio ? 'borrado' : fila);
   for (let i = 1; i < datos.length; i++) {
     if (f_(datos[i][0]) === p.date && datos[i][2] === p.ej && Number(datos[i][3]) === Number(p.serie)) {
-      sh.getRange(i + 1, 1, 1, fila.length).setValues([fila]); return { ok: true };
+      if (vacio) { sh.deleteRow(i + 1); return { ok: true }; }
+      sh.getRange(i + 1, 1, 1, fila.length).setValues([fila]);
+      if (!datos[i][7]) sh.getRange(i + 1, 8).setValue(ahora);
+      sh.getRange(i + 1, 9).setValue(ahora);
+      return { ok: true };
     }
   }
-  sh.appendRow(fila); return { ok: true };
+  if (!vacio) sh.appendRow(fila.concat([ahora, ahora]));
+  return { ok: true };
 }
 
 function sets_(p) {
@@ -120,12 +132,18 @@ function sets_(p) {
 
 // ---------- Medidas ----------
 function medida_(p) {
-  const sh = hojaN_('Medidas', H_MED), datos = sh.getDataRange().getValues();
+  const sh = hojaN_('Medidas', H_MED), datos = sh.getDataRange().getValues(), ahora = ts_(p);
   const fila = [p.date].concat(MED_CAMPOS.map(c => num_(p[c])));
+  log_(p, 'Medidas', p.date, fila);
   for (let i = 1; i < datos.length; i++) {
-    if (f_(datos[i][0]) === p.date) { sh.getRange(i + 1, 1, 1, fila.length).setValues([fila]); return { ok: true }; }
+    if (f_(datos[i][0]) === p.date) {
+      sh.getRange(i + 1, 1, 1, fila.length).setValues([fila]);
+      if (!datos[i][fila.length]) sh.getRange(i + 1, fila.length + 1).setValue(ahora);
+      sh.getRange(i + 1, fila.length + 2).setValue(ahora);
+      return { ok: true };
+    }
   }
-  sh.appendRow(fila); return { ok: true };
+  sh.appendRow(fila.concat([ahora, ahora])); return { ok: true };
 }
 
 function medidas_() {
