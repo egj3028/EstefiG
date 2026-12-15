@@ -38,7 +38,7 @@ nav.tabs{position:fixed;bottom:0;left:0;right:0;display:flex;background:#fff;bor
 nav.tabs button{flex:1;background:none;border:0;padding:12px 0;font-size:13px;color:var(--mu)}
 nav.tabs button.on{color:var(--p);font-weight:700}nav.tabs b{display:block;font-size:20px}
 </style></head><body>
-<div id="cfg"><h1>Configurar EstefiG</h1><p>URL de tu Apps Script (termina en /exec)</p><input id="u"><p>Clave</p><input id="k" type="password" name="password" autocomplete="current-password"><button onclick="save()">Guardar</button></div>
+<div id="cfg"><h1>Configurar EstefiG</h1><p id="cfgmsg" style="color:#c0392b"></p><p>URL de tu Apps Script (termina en /exec)</p><input id="u"><p>Clave</p><input id="k" type="password" name="password" autocomplete="current-password"><button onclick="save()">Guardar</button></div>
 <div id="app" style="display:none">
 <header><div class="nav"><button onclick="mv(-1)">‹</button><h1 id="d"></h1><button onclick="mv(1)">›</button></div>
 <div class="ring" id="ringbox"><svg viewBox="0 0 36 36"><circle cx="18" cy="18" r="15.9" fill="none" stroke="#ffffff44" stroke-width="3.5"/>
@@ -46,7 +46,7 @@ nav.tabs button.on{color:var(--p);font-weight:700}nav.tabs b{display:block;font-
 <div><div class="pct" id="pct">0%</div><div class="sub" id="sub"></div></div></div>
 <div class="hdr2" id="hdr2"></div></header>
 <div id="msg"></div><div id="view"></div>
-<button class="gear" onclick="document.getElementById('cfg').style.display='block';document.getElementById('app').style.display='none'">⚙ configuración</button>
+<button class="gear" onclick="$('u').value=ls.url||'';$('cfg').style.display='block';$('app').style.display='none'">⚙ configuración</button>
 <nav class="tabs"><button id="t-hoy" onclick="go('hoy')"><b>✅</b>Hoy</button><button id="t-ent" onclick="go('ent')"><b>🏋️</b>Entreno</button><button id="t-med" onclick="go('med')"><b>📏</b>Medidas</button></nav>
 </div>
 <script>
@@ -71,14 +71,14 @@ async function load(){
     const g=await get('c'+day,{date:day});if(g.c){items=g.c.items||g.c;draw()}
     try{const r=await g.fetch;const pend=queue.filter(x=>x.p.action==='check'&&x.p.date===day).map(x=>x.p);
       r.items.forEach(i=>{const q=pend.filter(x=>x.id===i.id).pop();if(q)i.hecho=q.done==1});items=r.items;ls['c'+day]=JSON.stringify(r);draw();flush()}
-    catch(e){$('msg').textContent=g.c?'Sin conexión: mostrando lo guardado':'Error: '+e}
+    catch(e){if(bad(e))return;$('msg').textContent=g.c?'Sin conexión: mostrando lo guardado':'Error: '+e}
   }else if(tab==='ent'){
     const a=await get('p'+day,{action:'plan',date:day}),b=await get('s'+day,{action:'sets',date:day});
     if(a.c&&b.c){plan=a.c;sets=b.c;drawEnt()}
-    try{plan=await a.fetch;sets=await b.fetch;drawEnt();flush()}catch(e){$('msg').textContent=(a.c&&b.c)?'Sin conexión: mostrando lo guardado':'Error: '+e}
+    try{plan=await a.fetch;sets=await b.fetch;drawEnt();flush()}catch(e){if(bad(e))return;$('msg').textContent=(a.c&&b.c)?'Sin conexión: mostrando lo guardado':'Error: '+e}
   }else{
     const g=await get('m',{action:'medidas'});if(g.c){meds=g.c.filas;drawMed()}
-    try{meds=(await g.fetch).filas;drawMed();flush()}catch(e){$('msg').textContent=g.c?'Sin conexión: mostrando lo guardado':'Error: '+e}
+    try{meds=(await g.fetch).filas;drawMed();flush()}catch(e){if(bad(e))return;$('msg').textContent=g.c?'Sin conexión: mostrando lo guardado':'Error: '+e}
   }
 }
 function draw(){
@@ -132,6 +132,7 @@ function saveMed(){
   meds=meds.filter(m=>m.fecha!==day);meds.unshift(o);meds.sort((a,b)=>a.fecha<b.fecha?1:-1);ls.m=JSON.stringify({filas:meds});
   enqueue(p);drawMed();$('msg').textContent='Guardado ✓';
 }
+function bad(e){if(e!=='clave')return false;$('u').value=ls.url||'';$('cfgmsg').textContent='La clave no coincide con la del script. Escríbela de nuevo.';$('cfg').style.display='block';$('app').style.display='none';return true}
 function start(){if(!ls.url||!ls.key){$('cfg').style.display='block';return}$('app').style.display='block';load()}
 addEventListener('online',flush);if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js');start();
 </script></body></html>
