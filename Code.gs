@@ -63,6 +63,7 @@ function doGet(e) {
       case 'prep': return out_(prep_(p.date));
       case 'prepset': return out_(prepset_(p));
       case 'entgraf': return out_(entgraf_());
+      case 'findia': return out_(findia_(p.date));
       case 'finhist': return out_(finhist_());
       case 'fincat': return out_(fincat_(p.mes));
       case 'finopts': return out_(finopts_(p.mes));
@@ -378,6 +379,12 @@ function cierreset_(p) {
     if (j[i][0] === p.cuenta) { t.getRange(16 + i, 17).setValue(num_(p.real)); log_(p, 'Cierre ' + p.mes, p.cuenta, p.real); return { ok: true }; }
   }
   throw 'cuenta no encontrada en ' + p.mes;
+}
+
+// Movimientos de un día (para el resumen de Inicio)
+function findia_(fecha) {
+  const v = finTab_('MOVIMIENTOS').getRange(5, 1, 996, 11).getValues();
+  return { fecha, filas: v.filter(r => r[0] !== '' && f_(r[0]) === fecha).map(r => ({ tipo: String(r[2]), cat: String(r[3]), detalle: String(r[4]), cop: N_(r[10]) })) };
 }
 
 // Gráficas de finanzas
