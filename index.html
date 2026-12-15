@@ -57,6 +57,9 @@ nav.tabs button.on{color:var(--p);font-weight:700}nav.tabs b{display:block;font-
 .tp{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;margin-bottom:10px}.tp button{border:1px solid #cbc3e6;background:#fff;border-radius:10px;padding:8px 0;font-size:11px;color:var(--tx)}.tp button.on{background:var(--p);color:#fff;border-color:var(--p)}
 .fld{margin-top:8px}.fld label{font-size:12px;color:var(--mu);display:block}.fld input,.fld select{text-align:left;padding:10px 8px;font-size:15px}
 .amt{font-size:22px!important;font-weight:700;text-align:center!important}.neg{color:#c0392b}.pos{color:#1f8a5c}
+.guia details{border-bottom:1px solid #f0ecf8;padding:6px 0}.guia summary{font-weight:600;font-size:15px;padding:6px 0;cursor:pointer}.guia p{font-size:13px;color:#4a4163;margin:6px 0;line-height:1.45}
+.gt td,.gt th{text-align:left;font-size:12px;vertical-align:top;padding:6px 4px}.gt th{color:var(--mu)}
+nav.tabs button{font-size:11px!important}nav.tabs b{font-size:19px!important}
 </style></head><body>
 <div id="cfg"><h1>EstefiG</h1><div class="o">Iniciar sesión</div>
 <p id="cfgmsg" style="color:#c0392b"></p>
@@ -73,13 +76,13 @@ nav.tabs button.on{color:var(--p);font-weight:700}nav.tabs b{display:block;font-
 <div class="hdr2" id="hdr2"></div></header>
 <div id="msg"></div><div id="view"></div>
 <button class="gear" onclick="logout()">⎋ Cerrar sesión</button>
-<nav class="tabs"><button id="t-hoy" onclick="go('hoy')"><b>✅</b>Hoy</button><button id="t-ent" onclick="go('ent')"><b>🏋️</b>Entreno</button><button id="t-med" onclick="go('med')"><b>📏</b>Medidas</button><button id="t-com" onclick="go('com')"><b>🍽️</b>Comida</button><button id="t-fin" onclick="go('fin')"><b>💰</b>Plata</button></nav>
+<nav class="tabs"><button id="t-ini" onclick="go('ini')"><b>🏠</b>Inicio</button><button id="t-hoy" onclick="go('hoy')"><b>✅</b>Hoy</button><button id="t-ent" onclick="go('ent')"><b>🏋️</b>Entreno</button><button id="t-med" onclick="go('med')"><b>📏</b>Medidas</button><button id="t-com" onclick="go('com')"><b>🍽️</b>Comida</button><button id="t-fin" onclick="go('fin')"><b>💰</b>Plata</button></nav>
 </div>
 <script>
 // OJO: no usar localStorage.key (choca con el método nativo key()); siempre getItem/setItem.
 const $=id=>document.getElementById(id),L=localStorage,G=k=>L.getItem(k),P=(k,v)=>L.setItem(k,v);
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-let com={menu:{items:[],reg:{}},mer:{semana:'',items:[]},prep:{semana:'',items:[]}},day=iso(new Date()),tab='hoy',items=[],plan=null,sets={hoy:[],prev:{}},meds=[],editing=new Set(),extra={},busy=false;
+let com={menu:{items:[],reg:{}},mer:{semana:'',items:[]},prep:{semana:'',items:[]}},day=iso(new Date()),tab='ini',items=[],plan=null,sets={hoy:[],prev:{}},meds=[],editing=new Set(),extra={},busy=false;
 let queue=JSON.parse(G('q')||'[]').map(x=>x.p?x:{p:{action:'check',date:x.date,id:x.id,title:x.title,done:x.done?1:0}});
 function iso(d){return new Date(d.getTime()-5*3600e3).toISOString().slice(0,10)} // America/Bogota (UTC-5)
 function api(p){return fetch(G('url')+'?'+new URLSearchParams({key:G('clave'),...p})).then(r=>r.json())}
@@ -108,13 +111,14 @@ async function flush(){if(busy)return;busy=true;
   catch(e){}finally{busy=false}}
 async function get(key,p){const c=JSON.parse(G(key)||'null');return{c,fetch:api(p).then(r=>{if(r.error)throw r.error;P(key,JSON.stringify(r));return r})}}
 async function load(){
-  ['hoy','ent','med','com','fin'].forEach(t=>$('t-'+t).className=t===tab?'on':'');
+  ['ini','hoy','ent','med','com','fin'].forEach(t=>$('t-'+t).className=t===tab?'on':'');
   $('ringbox').style.display=tab==='hoy'?'flex':'none';
   const d=new Date(day+'T12:00:00Z'),today=iso(new Date());
   $('d').textContent=d.toLocaleDateString('es-CO',{weekday:'long',day:'numeric',month:'short',timeZone:'UTC'});
   $('hdr2').textContent=day===today?'':day<today?'Día pasado · toca la fecha para volver a hoy':'Día futuro · toca la fecha para volver a hoy';
   $('msg').textContent='';pend();
-  if(tab==='hoy'){
+  if(tab==='ini'){await loadIni()}
+  else if(tab==='hoy'){
     const g=await get('c'+day,{date:day});if(g.c){items=g.c.items||g.c;draw()}
     try{const r=await g.fetch;const pq=queue.filter(x=>x.p.action==='check'&&x.p.date===day).map(x=>x.p);
       r.items.forEach(i=>{const q=pq.filter(x=>x.id===i.id).pop();if(q)i.hecho=q.done==1});items=r.items;P('c'+day,JSON.stringify(r));draw();flush()}
@@ -140,6 +144,57 @@ async function load(){
 function mergePend(){queue.filter(x=>x.p.action==='setlog'&&x.p.date===day).forEach(({p})=>{
   sets.hoy=sets.hoy.filter(y=>!(y.ej===p.ej&&Number(y.serie)===Number(p.serie)));
   if(p.reps||p.peso||p.rir)sets.hoy.push({ej:p.ej,serie:Number(p.serie),peso:p.peso,reps:p.reps,rir:p.rir})})}
+// ---------- Inicio: resumen del día + guía ----------
+let ini={};
+async function loadIni(){
+  $('ringbox').style.display='none';
+  const defs=[['hoy','c'+day,{date:day}],['plan','p'+day,{action:'plan',date:day}],['sets','s'+day,{action:'sets',date:day}],['menu','cm'+day,{action:'menu',date:day}],['meds','m',{action:'medidas'}],['fd','fd'+day,{action:'findia',date:day}]];
+  ini={};const gs=await Promise.all(defs.map(([n,k,p])=>get(k,p)));
+  gs.forEach((g,i)=>{if(g.c)ini[defs[i][0]]=g.c});drawIni();
+  let falla=false;
+  await Promise.all(gs.map((g,i)=>g.fetch.then(r=>{ini[defs[i][0]]=r;drawIni()}).catch(e=>{if(bad(e))return;falla=true})));
+  if(falla)$('msg').textContent='Sin conexión o error: algunas secciones muestran lo guardado';flush();
+}
+function drawIni(){
+  const I=ini,r=[];
+  const its=I.hoy?(I.hoy.items||I.hoy):null;
+  if(its){const n=its.filter(i=>i.hecho).length;r.push(['hoy','✅','Checklist',`${n} de ${its.length} actividades`,its.length?Math.round(100*n/its.length):0])}else r.push(['hoy','✅','Checklist','—',null]);
+  if(I.plan&&I.sets){const pl=I.plan;if(pl.descanso)r.push(['ent','🏋️','Entreno','Descanso programado',null]);
+    else{const tot=pl.sesiones.reduce((a,s)=>a+s.ej.reduce((b,e)=>b+e.series,0),0),n=(I.sets.hoy||[]).length;r.push(['ent','🏋️','Entreno',`${pl.sesiones.map(s=>s.nombre.split('.')[0]).join(' + ')} · ${n} serie(s) registradas${tot?' de '+tot+' planeadas':''}`,tot?Math.min(100,Math.round(100*n/tot)):null])}}
+  else r.push(['ent','🏋️','Entreno','—',null]);
+  if(I.menu){const its2=I.menu.items||[],n=its2.filter(x=>(I.menu.reg||{})[x.comida]).length;r.push(['com','🍽️','Comida',its2.length?`${n} de ${its2.length} comidas marcadas`:'Sin menú cargado para este día',its2.length?Math.round(100*n/its2.length):null])}else r.push(['com','🍽️','Comida','—',null]);
+  if(I.fd){const f=I.fd.filas||[],s=t=>f.filter(x=>x.tipo===t).reduce((a,x)=>a+x.cop,0);
+    r.push(['fin','💰','Plata',f.length?`Gastos ${cop(s('Gasto'))} · Ingresos ${cop(s('Ingreso'))} · Reintegros ${cop(s('Reintegro'))} · Ahorro ${cop(s('Ahorro'))} · ${f.length} movimiento(s)`:'Sin movimientos registrados este día',null])}else r.push(['fin','💰','Plata','—',null]);
+  if(I.meds){const m=I.meds.filas.find(x=>x.fecha===day);r.push(['med','📏','Medidas',m?`Registradas${m.peso!==''?' · '+m.peso+' kg':''}${m.cintura!==''?' · cintura '+m.cintura+' cm':''}`:'Sin medición este día',null])}else r.push(['med','📏','Medidas','—',null]);
+  const q=queue.length?`<div class="o" style="margin:8px 14px 0">⏳ ${queue.length} cambio(s) por sincronizar</div>`:'';
+  $('view').innerHTML=`<div class="sec">Resumen del día</div><div class="card">`+r.map(([t,ic,n,tx,p])=>`<div class="row" onclick="go('${t}')"><div class="k" style="width:90px;font-size:14px;color:var(--tx)">${ic} ${n}</div><div class="v" style="font-size:13px">${esc(tx)}${p!==null?`<div style="background:#efeafa;border-radius:6px;height:6px;margin-top:5px"><div style="width:${p}%;background:var(--ok);height:6px;border-radius:6px"></div></div>`:''}</div></div>`).join('')+`</div>${q}<div class="o" style="margin:6px 14px">Cambia el día con las flechas de arriba. Toca una fila para abrir esa pestaña.</div>`+GUIA;
+}
+const GUIA=`<div class="sec">Cómo usar EstefiG</div><div class="card guia">
+<details open><summary>Lo básico</summary><p>EstefiG guarda todo en tus Google Sheets (EstefiG_Datos y Finanzas_Estefania). Cada pestaña de abajo hace una cosa. Las flechas de arriba cambian el día que estás viendo, y tocar la fecha vuelve a hoy.</p>
+<p>Si no hay internet, lo que marques queda en cola (⏳) y se envía solo cuando vuelva. Si cambias de celular o cierras sesión, entra con tu URL de Apps Script y tu clave.</p></details>
+<details><summary>✅ Hoy (checklist)</summary><p>Muestra todos los eventos de tu Google Calendar de ese día. Toca uno para marcarlo como hecho; el círculo de arriba muestra el % del día.</p></details>
+<details><summary>🏋️ Entreno</summary><p>Registrar: por cada ejercicio escribe carga (kg, sin peso, banda o kg + banda), reps y RIR, marca ✓ cada serie y pulsa Registrar. En ejercicios por lado, anota las reps del lado débil. «+ Serie extra» agrega una serie. Editar corrige después.</p><p>Progreso: gráficas por ejercicio con la meta +10% en hip thrust, sentadilla y peso muerto rumano. Con 1 o 2 sesiones se ven casi vacías; es normal.</p></details>
+<details><summary>📏 Medidas</summary><p>Cada 2 semanas, domingo en ayunas, mismo punto de la cinta. Mide los dos lados en muslo, pantorrilla y brazo. En Gráficas ves cada medida en el tiempo con su meta.</p></details>
+<details><summary>🍽️ Comida</summary><p>Menú del día: toca una comida para marcarla como comida. En el desayuno elige o escribe cuál comiste. Mercado: toca el estado de cada ítem (Falta → Pedido → Tengo) o agrega uno. Prep: las 4 preparaciones (Pendiente → En proceso → Hecho). El menú, el mercado y el prep de cada semana los carga la skill de prep meal.</p></details>
+<details open><summary>💰 Plata: registrar un movimiento</summary>
+<p>Todo se registra en <b>✍️ Registrar</b>: elige el tipo, escribe el monto, la categoría y las cuentas, y guarda. Se agrega una fila a MOVIMIENTOS de tu Excel y de ahí se calculan el mes, el resumen y el histórico. <b>Nunca escribas en las columnas Mes y COP final</b>: son fórmulas.</p>
+<table class="gt"><tr><th>Si pasó esto…</th><th>Tipo y campos</th></tr>
+<tr><td>Compré algo con débito, Nequi o efectivo</td><td><b>Gasto</b>. «Sale de» = esa cuenta</td></tr>
+<tr><td>Compré con la tarjeta de crédito</td><td><b>Gasto</b>. «Sale de» = TC Nu (deuda)</td></tr>
+<tr><td>Pagué la tarjeta</td><td><b>Traslado</b> de Nu Cuenta (o la que uses) hacia TC Nu (deuda). No es un gasto nuevo</td></tr>
+<tr><td>Me pagaron el salario</td><td><b>Ingreso</b>, categoría Salario, «Entra a» = la cuenta. Si llegó en dólares, marca «En dólares», escribe los USD y la TRM de ese día</td></tr>
+<tr><td>Me entró un extra</td><td><b>Ingreso</b>, categoría Otros ingresos</td></tr>
+<tr><td>Alguien me devolvió su parte de algo que yo pagué</td><td><b>Reintegro</b> con la categoría del gasto original (baja ese gasto)</td></tr>
+<tr><td>Aparté plata a un bolsillo</td><td><b>Ahorro</b>: sale de una cuenta disponible, entra al bolsillo</td></tr>
+<tr><td>Moví plata entre mis cuentas</td><td><b>Traslado</b>: «Sale de» y «Entra a». No suma ni resta</td></tr>
+<tr><td>Saqué efectivo</td><td><b>Traslado</b> hacia Efectivo; luego cada compra en efectivo es un Gasto desde Efectivo</td></tr>
+<tr><td>Gasté en algo que no está en el plan</td><td><b>Gasto</b> y escribe una categoría nueva. Cuenta en «Gastos fuera del plan»</td></tr>
+<tr><td>El movimiento es de otro mes</td><td>Llena «Mes contable» (AAAAMM)</td></tr></table>
+<p><b>Préstamos</b> (🤝 Por cobrar): si prestaste plata, en «Me deben» agrega quién, concepto, monto y la cuenta de donde salió; la app la mueve a la cuenta «Por cobrar» sin contarla como gasto. Cuando te la devuelvan, toca <b>Cobrar</b> y elige «Devolución de un préstamo». Si era un gasto tuyo que alguien te reintegra, elige «Reintegro» y la categoría. En «Yo debo», «Pagué» solo baja la deuda en la lista: el pago real, regístralo como Gasto.</p>
+<p><b>Ver cómo vas</b>: 📊 Mes muestra plan vs real y el semáforo; 📈 Gráficas, ingresos/gastos/ahorro por mes, patrimonio y gasto por categoría.</p>
+<p><b>Cierre de mes</b> (🔒): el último día del mes (hay un evento en tu Calendar, 8 PM) escribe el saldo real de cada cuenta tal como lo ves en su app (USD en dólares). La «diferencia» debe quedar en 0 o explicada. Antes, copia la pestaña del mes nuevo en el Excel (nombre AAAA-MM) para que Mes y Cierre funcionen.</p>
+<p><b>Límites</b>: la app no se conecta con tus bancos, así que cada movimiento lo escribes tú. <b>No puede editar ni borrar un movimiento</b>: si te equivocas, corrige o borra la fila directamente en MOVIMIENTOS del Excel. Guarda cada movimiento una sola vez y revisa los «Últimos movimientos» antes de repetir.</p></details>
+<details><summary>Si algo falla</summary><p>«Clave incorrecta»: revisa mayúsculas, o usa el ojito 👁️. Error en Mes o Cierre: falta la pestaña del mes en el Excel. Pestaña que no actualiza: cierra la app del todo y ábrela. Cambios nuevos en el código: pegar Code.gs en Apps Script y crear Nueva versión.</p></details></div>`;
 // ---------- Alimentación ----------
 const CIC={mer:['Falta','Pedido','Tengo'],prep:['Pendiente','En proceso','Hecho']},ORD=['Desayuno','Almuerzo','Cena','Snack'];
 function mergeCom(){queue.forEach(({p})=>{
