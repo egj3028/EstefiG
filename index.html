@@ -45,6 +45,13 @@ table{width:100%;border-collapse:collapse;font-size:12px}td,th{padding:6px 4px;b
 nav.tabs{position:fixed;bottom:0;left:0;right:0;display:flex;background:#fff;border-top:1px solid #e6e0f5;padding-bottom:env(safe-area-inset-bottom)}
 nav.tabs button{flex:1;background:none;border:0;padding:12px 0;font-size:13px;color:var(--mu)}
 nav.tabs button.on{color:var(--p);font-weight:700}nav.tabs b{display:block;font-size:20px}
+.sec{margin:16px 14px 0;font-weight:700;color:var(--p)}
+.row{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid #f0ecf8}.row:last-child{border:0}
+.row .k{flex:none;width:76px;font-size:12px;color:var(--mu)}.row .v{flex:1;font-size:14px}
+.hugo{font-size:11px;background:#ffe9f0;color:#c2335f;border-radius:8px;padding:1px 6px;margin-left:4px}
+.chip{flex:none;border:0;border-radius:10px;padding:6px 10px;font-size:12px;background:#eee;color:var(--tx)}
+.chip.Pedido,.chip.En.proceso{background:#fff1c9}.chip.Tengo,.chip.Hecho{background:#d4f3e5;color:#1f8a5c}
+.add{display:flex;gap:6px;margin-top:10px}.add input{text-align:left}.add button{flex:none;width:auto;margin:0;padding:0 16px}
 </style></head><body>
 <div id="cfg"><h1>EstefiG</h1><div class="o">Iniciar sesión</div>
 <p id="cfgmsg" style="color:#c0392b"></p>
@@ -60,13 +67,13 @@ nav.tabs button.on{color:var(--p);font-weight:700}nav.tabs b{display:block;font-
 <div class="hdr2" id="hdr2"></div></header>
 <div id="msg"></div><div id="view"></div>
 <button class="gear" onclick="logout()">⎋ Cerrar sesión</button>
-<nav class="tabs"><button id="t-hoy" onclick="go('hoy')"><b>✅</b>Hoy</button><button id="t-ent" onclick="go('ent')"><b>🏋️</b>Entreno</button><button id="t-med" onclick="go('med')"><b>📏</b>Medidas</button></nav>
+<nav class="tabs"><button id="t-hoy" onclick="go('hoy')"><b>✅</b>Hoy</button><button id="t-ent" onclick="go('ent')"><b>🏋️</b>Entreno</button><button id="t-med" onclick="go('med')"><b>📏</b>Medidas</button><button id="t-com" onclick="go('com')"><b>🍽️</b>Comida</button></nav>
 </div>
 <script>
 // OJO: no usar localStorage.key (choca con el método nativo key()); siempre getItem/setItem.
 const $=id=>document.getElementById(id),L=localStorage,G=k=>L.getItem(k),P=(k,v)=>L.setItem(k,v);
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-let day=iso(new Date()),tab='hoy',items=[],plan=null,sets={hoy:[],prev:{}},meds=[],editing=new Set(),extra={},busy=false;
+let com={menu:{items:[],reg:{}},mer:{semana:'',items:[]},prep:{semana:'',items:[]}},day=iso(new Date()),tab='hoy',items=[],plan=null,sets={hoy:[],prev:{}},meds=[],editing=new Set(),extra={},busy=false;
 let queue=JSON.parse(G('q')||'[]').map(x=>x.p?x:{p:{action:'check',date:x.date,id:x.id,title:x.title,done:x.done?1:0}});
 function iso(d){return new Date(d.getTime()-5*3600e3).toISOString().slice(0,10)} // America/Bogota (UTC-5)
 function api(p){return fetch(G('url')+'?'+new URLSearchParams({key:G('clave'),...p})).then(r=>r.json())}
@@ -93,7 +100,7 @@ async function flush(){if(busy)return;busy=true;
   catch(e){}finally{busy=false}}
 async function get(key,p){const c=JSON.parse(G(key)||'null');return{c,fetch:api(p).then(r=>{if(r.error)throw r.error;P(key,JSON.stringify(r));return r})}}
 async function load(){
-  ['hoy','ent','med'].forEach(t=>$('t-'+t).className=t===tab?'on':'');
+  ['hoy','ent','med','com'].forEach(t=>$('t-'+t).className=t===tab?'on':'');
   $('ringbox').style.display=tab==='hoy'?'flex':'none';
   const d=new Date(day+'T12:00:00Z'),today=iso(new Date());
   $('d').textContent=d.toLocaleDateString('es-CO',{weekday:'long',day:'numeric',month:'short',timeZone:'UTC'});
@@ -109,6 +116,11 @@ async function load(){
     if(a.c&&b.c){plan=a.c;sets=b.c;mergePend();drawEnt()}
     try{plan=await a.fetch;sets=await b.fetch;mergePend();drawEnt();flush()}
     catch(e){if(bad(e))return;$('msg').textContent=(a.c&&b.c)?'Sin conexión: mostrando lo guardado':'Error: '+e}
+  }else if(tab==='com'){
+    const a=await get('cm'+day,{action:'menu',date:day}),b=await get('mr'+day,{action:'mercado',date:day}),c=await get('pp'+day,{action:'prep',date:day});
+    if(a.c&&b.c&&c.c){com={menu:a.c,mer:b.c,prep:c.c};mergeCom();drawCom()}
+    try{com={menu:await a.fetch,mer:await b.fetch,prep:await c.fetch};mergeCom();drawCom();flush()}
+    catch(e){if(bad(e))return;$('msg').textContent=(a.c&&b.c&&c.c)?'Sin conexión: mostrando lo guardado':'Error: '+e}
   }else{
     const g=await get('m',{action:'medidas'});if(g.c){meds=g.c.filas;drawMed()}
     try{meds=(await g.fetch).filas;drawMed();flush()}catch(e){if(bad(e))return;$('msg').textContent=g.c?'Sin conexión: mostrando lo guardado':'Error: '+e}
@@ -118,6 +130,38 @@ async function load(){
 function mergePend(){queue.filter(x=>x.p.action==='setlog'&&x.p.date===day).forEach(({p})=>{
   sets.hoy=sets.hoy.filter(y=>!(y.ej===p.ej&&Number(y.serie)===Number(p.serie)));
   if(p.reps||p.peso||p.rir)sets.hoy.push({ej:p.ej,serie:Number(p.serie),peso:p.peso,reps:p.reps,rir:p.rir})})}
+// ---------- Alimentación ----------
+const CIC={mer:['Falta','Pedido','Tengo'],prep:['Pendiente','En proceso','Hecho']},ORD=['Desayuno','Almuerzo','Cena','Snack'];
+function mergeCom(){queue.forEach(({p})=>{
+  if(p.action==='comida'&&p.date===day){if(p.texto)com.menu.reg[p.comida]=p.texto;else delete com.menu.reg[p.comida]}
+  else if(p.action==='mercadoset'||p.action==='mercadoadd'){const it=com.mer.items.find(x=>x.item===p.item);if(it)it.estado=p.estado;else if(p.item)com.mer.items.push({item:p.item,estado:p.estado||'Falta'})}
+  else if(p.action==='prepset'){const it=com.prep.items.find(x=>x.orden==p.orden);if(it)it.estado=p.estado}})}
+function cacheCom(){P('cm'+day,JSON.stringify(com.menu));P('mr'+day,JSON.stringify(com.mer));P('pp'+day,JSON.stringify(com.prep))}
+function drawCom(){
+  const m=com.menu,its=cur=m.items.slice().sort((a,b)=>ORD.indexOf(a.comida)-ORD.indexOf(b.comida));
+  let h='<div class="sec">Menú del día</div><div class="card">';
+  if(!its.length)h+='<div class="o">No hay menú cargado para este día (se llena cada semana con la skill de prep meal).</div>';
+  its.forEach((i,n)=>{const r=m.reg[i.comida]||'',hg=i.hugo?'<span class="hugo">con Hugo</span>':'';
+    if(i.comida==='Desayuno'){const ops=i.plato.split(' / ');
+      h+=`<div class="row" style="flex-wrap:wrap"><div class="k">Desayuno</div><div class="v">${r?'✓ '+esc(r):'<span class="o">¿Cuál comiste?</span>'}</div>
+      <input id="dy" list="dyl" placeholder="elige o escribe" style="flex:1 1 100%;text-align:left" value="${esc(r)}"><datalist id="dyl">${ops.map(o=>`<option value="${esc(o)}">`).join('')}</datalist>
+      <button class="btn2" style="margin:0" onclick="regCom('Desayuno',$('dy').value.trim())">Guardar desayuno</button></div>`}
+    else h+=`<div class="row" onclick="tgl(${n})"><div class="k">${i.comida}</div><div class="v">${esc(i.plato)}${hg}</div><div class="box" style="${r?'background:var(--ok);border-color:var(--ok)':''}">${r?'✓':''}</div></div>`});
+  h+='</div><div class="sec">Mercado'+(com.mer.semana?' · semana '+esc(com.mer.semana.slice(5)):'')+'</div><div class="card">';
+  const c=k=>com.mer.items.filter(x=>x.estado===k).length;
+  h+=`<div class="o">Tengo ${c('Tengo')} · Pedido ${c('Pedido')} · Falta ${c('Falta')}. Toca el estado para cambiarlo.</div>`;
+  h+=com.mer.items.map((x,n)=>`<div class="row"><div class="v">${esc(x.item)}</div><button class="chip ${x.estado}" onclick="cyc('mer',${n})">${x.estado}</button></div>`).join('');
+  h+='<div class="add"><input id="nm" placeholder="Agregar ítem"><button class="btn" onclick="addMer()">+</button></div></div>';
+  h+='<div class="sec">Prep meal'+(com.prep.semana?' · semana '+esc(com.prep.semana.slice(5)):'')+'</div><div class="card">';
+  h+=com.prep.items.length?com.prep.items.map((x,n)=>`<div class="row"><div class="v">${x.orden}. ${esc(x.paso)}</div><button class="chip ${x.estado}" onclick="cyc('prep',${n})">${x.estado}</button></div>`).join(''):'<div class="o">Sin prep cargado.</div>';
+  $('view').innerHTML=h+'</div>';
+}
+let cur=[];function tgl(n){const i=cur[n];regCom(i.comida,com.menu.reg[i.comida]?'':i.plato)}
+function regCom(comida,texto){if(texto)com.menu.reg[comida]=texto;else delete com.menu.reg[comida];cacheCom();drawCom();enqueue({action:'comida',date:day,comida,texto})}
+function cyc(k,n){const x=com[k].items[n],o=CIC[k],e=o[(o.indexOf(x.estado)+1)%3];x.estado=e;cacheCom();drawCom();
+  enqueue(k==='mer'?{action:'mercadoset',sem:com.mer.semana||day,item:x.item,estado:e}:{action:'prepset',sem:com.prep.semana,orden:x.orden,estado:e})}
+function addMer(){const v=$('nm').value.trim();if(!v)return;if(!com.mer.semana)com.mer.semana=day;
+  if(!com.mer.items.some(x=>x.item===v))com.mer.items.push({item:v,estado:'Falta'});cacheCom();drawCom();enqueue({action:'mercadoadd',sem:com.mer.semana,item:v,estado:'Falta'})}
 function draw(){
   const n=items.filter(i=>i.hecho).length,p=items.length?Math.round(100*n/items.length):0;
   $('pct').textContent=p+'%';$('sub').textContent=n+' de '+items.length+' actividades';
