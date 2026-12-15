@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#7c5cff"><link rel="manifest" href="manifest.webmanifest">
+<title>EstefiG</title>
+<style>
+:root{--p:#7c5cff;--bg:#faf7ff;--card:#fff;--tx:#241b3a;--mu:#7d7596;--ok:#2fb67c}
+*{box-sizing:border-box}body{margin:0;font:16px system-ui,sans-serif;background:var(--bg);color:var(--tx);padding-bottom:40px}
+header{background:var(--p);color:#fff;padding:18px 16px 22px;border-radius:0 0 24px 24px}
+.nav{display:flex;justify-content:space-between;align-items:center}
+.nav button{background:#ffffff33;border:0;color:#fff;font-size:20px;border-radius:12px;width:40px;height:40px}
+h1{font-size:18px;margin:0;text-transform:capitalize}
+.ring{display:flex;align-items:center;gap:16px;margin-top:14px}
+.ring svg{width:92px;height:92px}.pct{font-size:30px;font-weight:700}.sub{opacity:.85;font-size:14px}
+ul{list-style:none;margin:14px 12px;padding:0}
+li{display:flex;align-items:center;gap:12px;background:var(--card);border-radius:16px;padding:14px;margin-bottom:8px;box-shadow:0 1px 3px #0001}
+li.now{outline:2px solid var(--p)}li.done{opacity:.55}li.done .t{text-decoration:line-through}
+.box{flex:none;width:28px;height:28px;border-radius:50%;border:2px solid #cbc3e6;display:grid;place-items:center;color:#fff;font-size:16px}
+li.done .box{background:var(--ok);border-color:var(--ok)}
+.h{font-size:12px;color:var(--mu)}.t{font-size:15px}
+#msg{text-align:center;color:var(--mu);font-size:13px;margin:8px}
+#cfg{display:none;padding:20px}#cfg input{width:100%;padding:12px;margin:6px 0 14px;border:1px solid #cbc3e6;border-radius:10px;font-size:15px}
+#cfg button{background:var(--p);color:#fff;border:0;padding:12px 20px;border-radius:12px;font-size:16px}
+.gear{background:none;border:0;color:var(--mu);display:block;margin:20px auto;font-size:13px}
+</style></head><body>
+<div id="cfg"><h1>Configurar EstefiG</h1><p>URL de tu Apps Script (termina en /exec)</p><input id="u"><p>Clave</p><input id="k" type="password"><button onclick="save()">Guardar</button></div>
+<div id="app" style="display:none">
+<header><div class="nav"><button onclick="mv(-1)">‹</button><h1 id="d"></h1><button onclick="mv(1)">›</button></div>
+<div class="ring"><svg viewBox="0 0 36 36"><circle cx="18" cy="18" r="15.9" fill="none" stroke="#ffffff44" stroke-width="3.5"/>
+<circle id="arc" cx="18" cy="18" r="15.9" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-dasharray="0 100" transform="rotate(-90 18 18)"/></svg>
+<div><div class="pct" id="pct">0%</div><div class="sub" id="sub"></div></div></div></header>
+<div id="msg"></div><ul id="list"></ul>
+<button class="gear" onclick="document.getElementById('cfg').style.display='block';document.getElementById('app').style.display='none'">⚙ configuración</button>
+</div>
+<script>
+const $=id=>document.getElementById(id);
+const ls=localStorage;let day=iso(new Date()),items=[],queue=JSON.parse(ls.q||'[]');
+function iso(d){const o=new Date(d.getTime()-5*3600e3);return o.toISOString().slice(0,10)} // America/Bogota (UTC-5)
+function api(p){return fetch(ls.url+'?'+new URLSearchParams({key:ls.key,...p})).then(r=>r.json())}
+function save(){ls.url=$('u').value.trim();ls.key=$('k').value.trim();$('cfg').style.display='none';start()}
+function mv(n){const d=new Date(day+'T12:00:00Z');d.setUTCDate(d.getUTCDate()+n);day=d.toISOString().slice(0,10);load()}
+async function load(){
+  const c=JSON.parse(ls['c'+day]||'null');if(c){items=c;draw()}
+  try{const r=await api({date:day});if(r.error)throw r.error;
+    const pend=queue.filter(x=>x.date===day);r.items.forEach(i=>{const q=pend.filter(x=>x.id===i.id).pop();if(q)i.hecho=q.done});
+    items=r.items;ls['c'+day]=JSON.stringify(items);$('msg').textContent='';draw();flush()}
+  catch(e){$('msg').textContent=c?'Sin conexión: mostrando lo guardado':'Error: '+e}
+}
+function draw(){
+  const d=new Date(day+'T12:00:00Z');$('d').textContent=d.toLocaleDateString('es-CO',{weekday:'long',day:'numeric',month:'short',timeZone:'UTC'});
+  const n=items.filter(i=>i.hecho).length,p=items.length?Math.round(100*n/items.length):0;
+  $('pct').textContent=p+'%';$('sub').textContent=n+' de '+items.length+' actividades';
+  $('arc').setAttribute('stroke-dasharray',p+' 100');
+  const now=new Date(Date.now()-5*3600e3).toISOString().slice(11,16),today=day===iso(new Date());
+  const cur=today?items.find(i=>!i.hecho&&i.fin>now):null;
+  $('list').innerHTML=items.map(i=>`<li class="${i.hecho?'done ':''}${cur===i?'now':''}" onclick="tog('${i.id}')"><div class="box">${i.hecho?'✓':''}</div><div><div class="t">${i.titulo.replace(/</g,'&lt;')}</div><div class="h">${i.ini}–${i.fin}</div></div></li>`).join('');
+}
+function tog(id){const i=items.find(x=>x.id===id);i.hecho=!i.hecho;ls['c'+day]=JSON.stringify(items);draw();
+  queue.push({date:day,id,title:i.titulo,done:i.hecho});ls.q=JSON.stringify(queue);flush()}
+async function flush(){while(queue.length){const q=queue[0];
+  try{const r=await api({action:'check',date:q.date,id:q.id,title:q.title,done:q.done?1:0});if(r.error)throw r.error;queue.shift();ls.q=JSON.stringify(queue)}catch(e){return}}}
+function start(){if(!ls.url||!ls.key){$('cfg').style.display='block';return}$('app').style.display='block';load()}
+addEventListener('online',flush);if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js');start();
+</script></body></html>
