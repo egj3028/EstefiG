@@ -51,7 +51,7 @@ nav.tabs button.on{color:var(--p);font-weight:700}nav.tabs b{display:block;font-
 .row .k{flex:none;width:76px;font-size:12px;color:var(--mu)}.row .v{flex:1;font-size:14px}
 .hugo{font-size:11px;background:#ffe9f0;color:#c2335f;border-radius:8px;padding:1px 6px;margin-left:4px}
 .chip{flex:none;border:0;border-radius:10px;padding:6px 10px;font-size:12px;background:#eee;color:var(--tx)}
-.chip.Pedido,.chip.En.proceso{background:#fff1c9}.chip.Tengo,.chip.Hecho{background:#d4f3e5;color:#1f8a5c}
+.chip.Pedido,.chip.En.proceso,.chip.Poco{background:#fff1c9}.chip.acabó{background:#fde0e0;color:#b3261e}.chip.Tengo,.chip.Hecho{background:#d4f3e5;color:#1f8a5c}
 .add{display:flex;gap:6px;margin-top:10px}.add input{text-align:left}.add button{flex:none;width:auto;margin:0;padding:0 16px}
 .seg{display:flex;gap:6px;margin:12px 12px 0;overflow-x:auto}.seg button{flex:none;border:1px solid var(--p);background:#fff;color:var(--p);border-radius:20px;padding:7px 14px;font-size:13px}.seg button.on{background:var(--p);color:#fff}
 .tp{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;margin-bottom:10px}.tp button{border:1px solid #f5bcd9;background:#fff;border-radius:10px;padding:8px 0;font-size:11px;color:var(--tx)}.tp button.on{background:var(--p);color:#fff;border-color:var(--p)}
@@ -83,7 +83,7 @@ select.chip{width:auto;max-width:125px;border:0;padding:7px 8px;font-size:13px;f
 // OJO: no usar localStorage.key (choca con el método nativo key()); siempre getItem/setItem.
 const $=id=>document.getElementById(id),L=localStorage,G=k=>L.getItem(k),P=(k,v)=>L.setItem(k,v);
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-let com={menu:{items:[],reg:{}},mer:{semana:'',items:[]},prep:{semana:'',items:[]}},day=iso(new Date()),tab='ini',items=[],plan=null,sets={hoy:[],prev:{}},meds=[],editing=new Set(),extra={},busy=false;
+let com={menu:{items:[],reg:{}},mer:{semana:'',items:[]},prep:{semana:'',items:[]},des:{items:[]}},csub='menu',fmes=null,day=iso(new Date()),tab='ini',items=[],plan=null,sets={hoy:[],prev:{}},meds=[],editing=new Set(),extra={},busy=false;
 let queue=JSON.parse(G('q')||'[]').map(x=>x.p?x:{p:{action:'check',date:x.date,id:x.id,title:x.title,done:x.done?1:0}});
 function iso(d){return new Date(d.getTime()-5*3600e3).toISOString().slice(0,10)} // America/Bogota (UTC-5)
 function api(p){return fetch(G('url')+'?'+new URLSearchParams({key:G('clave'),...p})).then(r=>r.json())}
@@ -101,7 +101,7 @@ async function login(){
 function eyeTog(){const k=$('k'),v=k.type==='password';k.type=v?'text':'password';$('eye').textContent=v?'🙈':'👁️'}
 function logout(){L.removeItem('clave');showLogin('Sesión cerrada.')}
 function bad(e){if(e!=='clave')return false;showLogin('La clave guardada ya no coincide con la del script. Entra de nuevo.');return true}
-function mv(n){const d=new Date(day+'T12:00:00Z');d.setUTCDate(d.getUTCDate()+n);day=d.toISOString().slice(0,10);editing.clear();extra={};load()}
+function mv(n){const d=new Date(day+'T12:00:00Z');d.setUTCDate(d.getUTCDate()+n);day=d.toISOString().slice(0,10);editing.clear();extra={};fmes=null;load()}
 function go(t){tab=t;load()}
 function pend(){if(queue.length)$('msg').textContent='⏳ '+queue.length+' cambio(s) por sincronizar'}
 function enqueue(p){p.ts=new Date().toISOString();queue.push({p});P('q',JSON.stringify(queue));pend();flush()}
@@ -132,9 +132,10 @@ async function load(){
     catch(e){if(bad(e))return;$('msg').textContent=(a.c&&b.c)?'Sin conexión: mostrando lo guardado':'Error: '+e}
   }else if(tab==='fin'){await loadFin()
   }else if(tab==='com'){
-    const a=await get('cm'+day,{action:'menu',date:day}),b=await get('mr'+day,{action:'mercado',date:day}),c=await get('pp'+day,{action:'prep',date:day});
-    if(a.c&&b.c&&c.c){com={menu:a.c,mer:b.c,prep:c.c};mergeCom();drawCom()}
-    try{com={menu:await a.fetch,mer:await b.fetch,prep:await c.fetch};mergeCom();drawCom();flush()}
+    const a=await get('cm'+day,{action:'menu',date:day}),b=await get('mr'+day,{action:'mercado',date:day}),c=await get('pp'+day,{action:'prep',date:day}),d=await get('ds',{action:'despensa'});
+    const okD=r=>({items:((r&&r.items)||[]).filter(x=>x.item!==undefined)});
+    if(a.c&&b.c&&c.c){com={menu:a.c,mer:b.c,prep:c.c,des:okD(d.c)};mergeCom();drawCom()}
+    try{com={menu:await a.fetch,mer:await b.fetch,prep:await c.fetch,des:okD(await d.fetch.catch(()=>d.c))};mergeCom();drawCom();flush()}
     catch(e){if(bad(e))return;$('msg').textContent=(a.c&&b.c&&c.c)?'Sin conexión: mostrando lo guardado':'Error: '+e}
   }else{
     const g=await get('m',{action:'medidas'});if(g.c){meds=g.c.filas;drawMed()}
@@ -160,8 +161,8 @@ function drawIni(){
   const I=ini,r=[];
   const its=I.hoy?(I.hoy.items||I.hoy):null;
   if(its){const n=its.filter(i=>i.hecho).length;r.push(['hoy','✅','Checklist',`${n} de ${its.length} actividades`,its.length?Math.round(100*n/its.length):0])}else r.push(['hoy','✅','Checklist','—',null]);
-  if(I.plan&&I.sets){const pl=I.plan;if(pl.descanso)r.push(['ent','🏋️','Entreno','Descanso programado',null]);
-    else{const tot=pl.sesiones.reduce((a,s)=>a+s.ej.reduce((b,e)=>b+e.series,0),0),n=(I.sets.hoy||[]).length;r.push(['ent','🏋️','Entreno',`${pl.sesiones.map(s=>s.nombre.split('.')[0]).join(' + ')} · ${n} serie(s) registradas${tot?' de '+tot+' planeadas':''}`,tot?Math.min(100,Math.round(100*n/tot)):null])}}
+  if(I.plan&&I.sets){const pl=G('min'+day)==='1'&&!I.plan.descanso?minPlan(I.plan):I.plan;if(pl.descanso)r.push(['ent','🏋️','Entreno','Descanso programado',null]);
+    else{const tot=pl.sesiones.reduce((a,s)=>a+s.ej.reduce((b,e)=>b+e.series,0),0),n=(I.sets.hoy||[]).length;r.push(['ent','🏋️','Entreno',`${pl.sesiones.map(s=>s.nombre.split('.')[0]).join(' + ')}${pl===I.plan?'':' (mínima)'} · ${n} serie(s) registradas${tot?' de '+tot+' planeadas':''}`,tot?Math.min(100,Math.round(100*n/tot)):null])}}
   else r.push(['ent','🏋️','Entreno','—',null]);
   if(I.menu){const its2=I.menu.items||[],n=its2.filter(x=>(I.menu.reg||{})[x.comida]).length;r.push(['com','🍽️','Comida',its2.length?`${n} de ${its2.length} comidas marcadas`:'Sin menú cargado para este día',its2.length?Math.round(100*n/its2.length):null])}else r.push(['com','🍽️','Comida','—',null]);
   if(I.fd){const f=I.fd.filas||[],s=t=>f.filter(x=>x.tipo===t).reduce((a,x)=>a+x.cop,0);
@@ -175,9 +176,9 @@ const GUIA=`<div class="sec">Cómo usar EstefiG</div><div class="card guia">
 <details open><summary>Lo básico</summary><p>EstefiG guarda todo en tus Google Sheets (EstefiG_Datos y Finanzas_Estefania). Cada pestaña de abajo hace una cosa. Las flechas de arriba cambian el día que estás viendo, y tocar la fecha vuelve a hoy.</p>
 <p>Si no hay internet, lo que marques queda en cola (⏳) y se envía solo cuando vuelva. Si cambias de celular o cierras sesión, entra con tu URL de Apps Script y tu clave.</p></details>
 <details><summary>✅ Hoy (checklist)</summary><p>Muestra todos los eventos de tu Google Calendar de ese día. Toca uno para marcarlo como hecho; el círculo de arriba muestra el % del día.</p></details>
-<details><summary>🏋️ Entreno</summary><p>Registrar: por cada ejercicio escribe carga (kg, sin peso, banda o kg + banda), reps y RIR, marca ✓ cada serie y pulsa Registrar. En ejercicios por lado, anota las reps del lado débil. «+ Serie extra» agrega una serie. Editar corrige después.</p><p>Progreso: gráficas por ejercicio con la meta +10% en hip thrust, sentadilla y peso muerto rumano. Con 1 o 2 sesiones se ven casi vacías; es normal.</p></details>
+<details><summary>🏋️ Entreno</summary><p>Registrar: por cada ejercicio escribe carga (kg, sin peso, banda o kg + banda), reps y RIR, marca ✓ cada serie y pulsa Registrar. En ejercicios por lado, anota las reps del lado débil. «+ Serie extra» agrega una serie. Editar corrige después. Si hoy no puedes con el plan, toca «⏱️ Versión mínima»: 2 ejercicios, 3 series cada uno (15 min), y cuenta como sesión hecha.</p><p>Progreso: gráficas por ejercicio con la meta +10% en hip thrust, sentadilla y peso muerto rumano. Con 1 o 2 sesiones se ven casi vacías; es normal.</p></details>
 <details><summary>📏 Medidas</summary><p>Cada 2 semanas, domingo en ayunas, mismo punto de la cinta. Mide los dos lados en muslo, pantorrilla y brazo. En Gráficas ves cada medida en el tiempo con su meta.</p></details>
-<details><summary>🍽️ Comida</summary><p>Menú del día: toca una comida para marcarla como comida. En el desayuno elige o escribe cuál comiste. Mercado: elige el estado de cada ítem en su menú (Falta, Pedido, Tengo) o agrega uno. Prep: las 4 preparaciones (Pendiente, En proceso, Hecho). El menú, el mercado y el prep de cada semana los carga la skill de prep meal.</p></details>
+<details><summary>🍽️ Comida</summary><p>Menú del día: toca una comida para marcarla como comida. En el desayuno elige o escribe cuál comiste. Prep: las preparaciones de la semana (Pendiente, En proceso, Hecho).</p><p><b>🛒 Mercado</b> es la lista de compras de la semana (Falta, Pedido, Tengo). Cuando llegue el pedido pulsa <b>📦 Llegó el pedido</b>: lo «Pedido» pasa a «Tengo» y entra a la <b>🥫 Despensa</b> con la fecha de hoy. En la Despensa solo cambias el estado (Tengo, Poco, Se acabó) cuando algo se gaste, sin cantidades, y puedes indicar dónde está (nevera, congelador, alacena). Con ★ marcas los básicos: si se acaban, vuelven solos a Mercado como «Falta». El menú, el mercado y el prep de cada semana los carga la skill de prep meal, que también lee tu Despensa.</p></details>
 <details open><summary>💰 Finanzas: registrar un movimiento</summary>
 <p>Todo se registra en <b>✍️ Registrar</b>: elige el tipo, escribe el monto, la categoría y las cuentas, y guarda. Se agrega una fila a MOVIMIENTOS de tu Excel y de ahí se calculan el mes (sale solo de la fecha), el resumen y el histórico. Si escribes directo en el Excel, no toques las columnas Mes y COP final: son fórmulas.</p>
 <table class="gt"><tr><th>Si pasó esto…</th><th>Tipo y campos</th></tr>
@@ -195,17 +196,26 @@ const GUIA=`<div class="sec">Cómo usar EstefiG</div><div class="card guia">
 <p><b>Me equivoqué</b>: en «Últimos movimientos» toca ✏️ en el movimiento, corrígelo y pulsa «Guardar cambios», o elige «🗑️ Eliminar». Se modifica directo la fila de MOVIMIENTOS. Eliminar deja esa fila vacía (no mueve las demás).</p>
 <p><b>Préstamos</b> (🤝 Por cobrar): si prestaste plata, en «Me deben» agrega quién, concepto, monto y la cuenta de donde salió; la app la mueve a la cuenta «Por cobrar» sin contarla como gasto. Cuando te la devuelvan, toca <b>Cobrar</b> y elige «Devolución de un préstamo». Si era un gasto tuyo que alguien te reintegra, elige «Reintegro» y la categoría. En «Yo debo», «Pagué» solo baja la deuda en la lista: el pago real, regístralo como Gasto.</p>
 <p><b>Ver cómo vas</b>: 📊 Mes muestra plan vs real y el semáforo; 📈 Gráficas, ingresos/gastos/ahorro por mes, patrimonio y gasto por categoría.</p>
-<p><b>Cierre de mes</b> (🔒): solo aparece el <b>último día del mes</b> (y los 3 primeros días del siguiente, por si te atrasas) como una tarjeta rosada arriba en Finanzas. Hay un evento en tu Calendar a las 8 PM. Escribe el saldo real de cada cuenta tal como lo ves en su app (USD en dólares). La «diferencia» debe quedar en 0 o explicada. Antes, copia la pestaña del mes nuevo en el Excel (nombre AAAA-MM) para que Mes y Cierre funcionen.</p>
+<p><b>Cierre de mes</b> (🔒): solo aparece el <b>último día del mes</b> (y los 3 primeros días del siguiente, por si te atrasas) como una tarjeta rosada arriba en Finanzas. Hay un evento en tu Calendar a las 8 PM. Escribe el saldo real de cada cuenta tal como lo ves en su app (USD en dólares). La «diferencia» debe quedar en 0 o explicada. La pestaña de cada mes nuevo se crea sola (copia la del mes anterior) la primera vez que abres Finanzas ese mes. En 📊 Mes y 📈 Gráficas eliges el mes en el desplegable; no hay meses futuros.</p>
 <p><b>Límites</b>: la app no se conecta con tus bancos, así que cada movimiento lo escribes tú. Solo puedes editar o eliminar los últimos 25 movimientos; para uno más viejo, hazlo en el Excel. Revisa «Últimos movimientos» antes de repetir un registro.</p></details>
-<details><summary>Si algo falla</summary><p>«Clave incorrecta»: revisa mayúsculas, o usa el ojito 👁️. Error en Mes o Cierre: falta la pestaña del mes en el Excel. Pestaña que no actualiza: cierra la app del todo y ábrela. Cambios nuevos en el código: pegar Code.gs en Apps Script y crear Nueva versión.</p></details></div>`;
+<details><summary>Si algo falla</summary><p>«Clave incorrecta»: revisa mayúsculas, o usa el ojito 👁️. Error en Mes o Cierre: ese mes no tiene pestaña en el Excel (solo se crean desde el último mes que existe). Pestaña que no actualiza: cierra la app del todo y ábrela. Cambios nuevos en el código: pegar Code.gs en Apps Script y crear Nueva versión.</p></details></div>`;
 // ---------- Alimentación ----------
 const CIC={mer:['Falta','Pedido','Tengo'],prep:['Pendiente','En proceso','Hecho']},ORD=['Desayuno','Almuerzo','Cena','Snack'];
 function mergeCom(){queue.forEach(({p})=>{
   if(p.action==='comida'&&p.date===day){if(p.texto)com.menu.reg[p.comida]=p.texto;else delete com.menu.reg[p.comida]}
   else if(p.action==='mercadoset'||p.action==='mercadoadd'){const it=com.mer.items.find(x=>x.item===p.item);if(it)it.estado=p.estado;else if(p.item)com.mer.items.push({item:p.item,estado:p.estado||'Falta'})}
-  else if(p.action==='prepset'){const it=com.prep.items.find(x=>x.orden==p.orden);if(it)it.estado=p.estado}})}
-function cacheCom(){P('cm'+day,JSON.stringify(com.menu));P('mr'+day,JSON.stringify(com.mer));P('pp'+day,JSON.stringify(com.prep))}
+  else if(p.action==='prepset'){const it=com.prep.items.find(x=>x.orden==p.orden);if(it)it.estado=p.estado}
+  else if(p.action==='llegopedido'){com.mer.items.forEach(x=>{if(x.estado==='Pedido'){x.estado='Tengo';desUp({item:x.item,estado:'Tengo',llego:p.date})}})}
+  else if(p.action==='despset')desUp({item:p.item,estado:p.estado,llego:p.llego,ubic:p.ubic,basico:p.basico===undefined?undefined:p.basico==='1'})})}
+function desUp(o){let it=com.des.items.find(x=>x.item===o.item);if(!it){it={item:o.item,estado:'Tengo',llego:'',ubic:'',basico:false};com.des.items.push(it)}
+  Object.keys(o).forEach(k=>{if(o[k]!==undefined&&o[k]!==null&&o[k]!=='')it[k]=o[k]});if(o.ubic==='')it.ubic=''}
+function cacheCom(){P('cm'+day,JSON.stringify(com.menu));P('mr'+day,JSON.stringify(com.mer));P('pp'+day,JSON.stringify(com.prep));P('ds',JSON.stringify(com.des))}
+const cSub=x=>{csub=x;drawCom()};
 function drawCom(){
+  const seg=segH(csub,[['menu','🍽️ Menú'],['mer','🛒 Mercado'],['des','🥫 Despensa']],'cSub');
+  $('view').innerHTML=seg+(csub==='mer'?drawMer():csub==='des'?drawDes():drawMenu());
+}
+function drawMenu(){
   const m=com.menu,its=cur=m.items.slice().sort((a,b)=>ORD.indexOf(a.comida)-ORD.indexOf(b.comida));
   let h='<div class="sec">Menú del día</div><div class="card">';
   if(!its.length)h+='<div class="o">No hay menú cargado para este día (se llena cada semana con la skill de prep meal).</div>';
@@ -215,15 +225,40 @@ function drawCom(){
       <input id="dy" list="dyl" placeholder="elige o escribe" style="flex:1 1 100%;text-align:left" value="${esc(r)}"><datalist id="dyl">${ops.map(o=>`<option value="${esc(o)}">`).join('')}</datalist>
       <button class="btn2" style="margin:0" onclick="regCom('Desayuno',$('dy').value.trim())">Guardar desayuno</button></div>`}
     else h+=`<div class="row" onclick="tgl(${n})"><div class="k">${i.comida}</div><div class="v">${esc(i.plato)}${hg}</div><div class="box" style="${r?'background:var(--ok);border-color:var(--ok)':''}">${r?'✓':''}</div></div>`});
-  h+='</div><div class="sec">Mercado'+(com.mer.semana?' · semana '+esc(com.mer.semana.slice(5)):'')+'</div><div class="card">';
-  const c=k=>com.mer.items.filter(x=>x.estado===k).length;
-  h+=`<div class="o">Tengo ${c('Tengo')} · Pedido ${c('Pedido')} · Falta ${c('Falta')}. Toca el estado para cambiarlo.</div>`;
-  h+=com.mer.items.map((x,n)=>`<div class="row"><div class="v">${esc(x.item)}</div><select class="chip ${x.estado}" aria-label="Estado de ${esc(x.item)}" onchange="setEst('mer',${n},this.value)">${CIC.mer.map(o=>`<option${o===x.estado?' selected':''}>${o}</option>`).join('')}</select></div>`).join('');
-  h+='<div class="add"><input id="nm" placeholder="Agregar ítem"><button class="btn" onclick="addMer()">+</button></div></div>';
-  h+='<div class="sec">Prep meal'+(com.prep.semana?' · semana '+esc(com.prep.semana.slice(5)):'')+'</div><div class="card">';
+  h+='</div><div class="sec">Prep meal'+(com.prep.semana?' · semana '+esc(com.prep.semana.slice(5)):'')+'</div><div class="card">';
   h+=com.prep.items.length?com.prep.items.map((x,n)=>`<div class="row"><div class="v">${x.orden}. ${esc(x.paso)}</div><select class="chip ${x.estado}" aria-label="Estado del paso ${x.orden}" onchange="setEst('prep',${n},this.value)">${CIC.prep.map(o=>`<option${o===x.estado?' selected':''}>${o}</option>`).join('')}</select></div>`).join(''):'<div class="o">Sin prep cargado.</div>';
-  $('view').innerHTML=h+'</div>';
+  return h+'</div>';
 }
+function drawMer(){
+  let h='<div class="sec">Mercado'+(com.mer.semana?' · semana '+esc(com.mer.semana.slice(5)):'')+'</div><div class="card">';
+  const c=k=>com.mer.items.filter(x=>x.estado===k).length;
+  h+=`<div class="o">Tengo ${c('Tengo')} · Pedido ${c('Pedido')} · Falta ${c('Falta')}. Esto es la lista de compras de la semana; lo que tienes hoy está en 🥫 Despensa.</div>`;
+  h+=com.mer.items.map((x,n)=>`<div class="row"><div class="v">${esc(x.item)}</div><select class="chip ${x.estado}" aria-label="Estado de ${esc(x.item)}" onchange="setEst('mer',${n},this.value)">${CIC.mer.map(o=>`<option${o===x.estado?' selected':''}>${o}</option>`).join('')}</select></div>`).join('');
+  h+=`<button class="btn" onclick="llegoPedido()"${c('Pedido')?'':' disabled style="opacity:.5"'}>📦 Llegó el pedido (${c('Pedido')})</button>`;
+  h+='<div class="add"><input id="nm" placeholder="Agregar ítem"><button class="btn" onclick="addMer()">+</button></div></div>';
+  return h;
+}
+const UBIC=['','Nevera','Congelador','Alacena'],EDES=['Tengo','Poco','Se acabó'];
+function diasDesde(f){if(!f)return null;return Math.max(0,Math.round((Date.parse(iso(new Date()))-Date.parse(f))/864e5))}
+function drawDes(){
+  const its=com.des.items.map((x,i)=>({...x,i})).sort((a,b)=>(a.estado==='Se acabó')-(b.estado==='Se acabó')||(a.llego||'9').localeCompare(b.llego||'9')||a.item.localeCompare(b.item));
+  let h='<div class="sec">Despensa · lo que tengo hoy</div><div class="card"><div class="o">Lo más antiguo sale primero. Solo toca el estado cuando algo se esté acabando o se acabe; no hay cantidades. ★ = básico: si se acaba, vuelve solo a Mercado como «Falta».</div>';
+  h+=its.length?its.map(x=>{const d=diasDesde(x.llego);
+    return `<div class="row" style="flex-wrap:wrap;gap:6px"><div class="v">${esc(x.item)}<div class="h">${d===null?'sin fecha':d===0?'llegó hoy':'hace '+d+' d'}</div></div>
+    <select class="chip ${x.estado}" aria-label="Estado de ${esc(x.item)}" onchange="desSet(${x.i},'estado',this.value)">${EDES.map(o=>`<option${o===x.estado?' selected':''}>${o}</option>`).join('')}</select>
+    <select class="chip" aria-label="Ubicación de ${esc(x.item)}" onchange="desSet(${x.i},'ubic',this.value)">${UBIC.map(o=>`<option value="${o}"${o===(x.ubic||'')?' selected':''}>${o||'¿Dónde?'}</option>`).join('')}</select>
+    <button class="chip" aria-label="Básico" onclick="desSet(${x.i},'basico',${x.basico?0:1})">${x.basico?'★':'☆'}</button></div>`}).join(''):'<div class="o">Vacía. Cuando marques «Llegó el pedido» en 🛒 Mercado, lo pedido entra aquí.</div>';
+  h+='<div class="add"><input id="dn" placeholder="Agregar a la despensa (ya lo tengo)"><button class="btn" onclick="addDes()">+</button></div></div>';
+  return h;
+}
+function desSet(i,k,v){const x=com.des.items[i];if(!x)return;const p={action:'despset',item:x.item,sem:com.mer.semana||day};
+  if(k==='basico'){x.basico=!!+v;p.basico=String(+v)}else if(k==='ubic'){x.ubic=v;p.ubic=v}else{x.estado=v;p.estado=v;
+    if(v==='Se acabó'&&x.basico){const it=com.mer.items.find(y=>y.item===x.item);if(it)it.estado='Falta';else com.mer.items.push({item:x.item,estado:'Falta'})}}
+  cacheCom();drawCom();enqueue(p)}
+function addDes(){const v=$('dn').value.trim();if(!v)return;const hoy=iso(new Date());desUp({item:v,estado:'Tengo',llego:hoy});cacheCom();drawCom();enqueue({action:'despset',item:v,estado:'Tengo',llego:hoy})}
+function llegoPedido(){const n=com.mer.items.filter(x=>x.estado==='Pedido').length;if(!n||!confirm('¿Llegó el pedido? Paso '+n+' ítem(s) de «Pedido» a «Tengo» y los agrego a la despensa con la fecha de hoy.'))return;
+  const hoy=iso(new Date());com.mer.items.forEach(x=>{if(x.estado==='Pedido'){x.estado='Tengo';desUp({item:x.item,estado:'Tengo',llego:hoy})}});
+  cacheCom();drawCom();enqueue({action:'llegopedido',sem:com.mer.semana||day,date:hoy})}
 let cur=[];function tgl(n){const i=cur[n];regCom(i.comida,com.menu.reg[i.comida]?'':i.plato)}
 function regCom(comida,texto){if(texto)com.menu.reg[comida]=texto;else delete com.menu.reg[comida];cacheCom();drawCom();enqueue({action:'comida',date:day,comida,texto})}
 function setEst(k,n,e){const x=com[k].items[n];x.estado=e;cacheCom();drawCom();
@@ -234,14 +269,18 @@ function addMer(){const v=$('nm').value.trim();if(!v)return;if(!com.mer.semana)c
 let fin={opts:{cats:[],cuentas:[],trm:''},movs:[],res:null,cierre:null,cob:{deben:[],debo:[]}},fsub='reg',ftipo='Gasto',fcob=null,fusd=false;
 const mes=()=>day.slice(0,7),cop=n=>(Number(n)||0).toLocaleString('es-CO'),uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 async function loadFin(){
-  const cm=cierreMes()||mes(),m=mes(),defs={reg:[['fo'+m,{action:'finopts',mes:m}],['fm',{action:'finmovs'}]],cob:[['fc',{action:'cobrar'}],['fo'+m,{action:'finopts',mes:m}]],mes:[['fr'+m,{action:'finmes',mes:m}]],gra:[['fh',{action:'finhist'}],['fg'+m,{action:'fincat',mes:m}]],cie:[['fk'+cm,{action:'cierre',mes:cm}]]}[fsub];
+  const cm=cierreMes()||mes(),m=mes(),ms=mesSel(),defs={reg:[['fo'+m,{action:'finopts',mes:m}],['fm',{action:'finmovs'}]],cob:[['fc',{action:'cobrar'}],['fo'+m,{action:'finopts',mes:m}]],mes:[['fl',{action:'finmeses'}],['fr'+ms,{action:'finmes',mes:ms}]],gra:[['fl',{action:'finmeses'}],['fh',{action:'finhist'}],['fg'+ms,{action:'fincat',mes:ms}]],cie:[['fk'+cm,{action:'cierre',mes:cm}]]}[fsub];
   const gs=await Promise.all(defs.map(([k,p])=>get(k,p))),set=(i,r)=>{const k=defs[i][1].action;
-    if(k==='finopts')fin.opts=r;else if(k==='finmovs')fin.movs=r.filas;else if(k==='cobrar')fin.cob=r;else if(k==='finmes')fin.res=r;else if(k==='finhist')fin.hist=r;else if(k==='fincat')fin.cat=r;else fin.cierre=r};
+    if(k==='finopts')fin.opts=r;else if(k==='finmovs')fin.movs=r.filas;else if(k==='cobrar')fin.cob=r;else if(k==='finmes')fin.res=r;else if(k==='finmeses')fin.meses=r;else if(k==='finhist')fin.hist=r;else if(k==='fincat')fin.cat=r;else fin.cierre=r};
   if(gs.every(g=>g.c)){gs.forEach((g,i)=>set(i,g.c));drawFin()}
   try{const rs=await Promise.all(gs.map(g=>g.fetch));rs.forEach((r,i)=>set(i,r));drawFin();flush()}
   catch(e){if(bad(e))return;$('msg').textContent=gs.every(g=>g.c)?'Sin conexión: mostrando lo guardado':'Error: '+e}
 }
 function fgo(x){fsub=x;fcob=null;loadFin()}
+const mesHoy=()=>iso(new Date()).slice(0,7),mesSel=()=>{const m=fmes||mes(),h=mesHoy();return m>h?h:m},fMes=m=>{fmes=m;loadFin()};
+const mLbl=m=>['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'][+m.slice(5)-1]+' '+m.slice(0,4);
+function mesSelHtml(solo){const l=fin.meses||{},cur=mesSel();let ops=((solo?l.tabs:l.todos)||[]).slice();if(!ops.includes(cur))ops.push(cur);ops.sort().reverse();
+  return `<div class="fld" style="margin:10px 0 0"><label>Mes (no hay meses futuros; el mes nuevo aparece solo el día 1)</label><select aria-label="Mes" onchange="fMes(this.value)">${ops.map(m=>`<option value="${m}"${m===cur?' selected':''}>${mLbl(m)}</option>`).join('')}</select></div>`}
 const cuOps=(sel,vacio)=>(vacio?'<option value="">—</option>':'')+fin.opts.cuentas.map(c=>`<option${c.n===sel?' selected':''}>${esc(c.n)}</option>`).join('');
 function cierreMes(){
   const d=new Date(day+'T12:00:00Z'),dd=d.getUTCDate(),last=new Date(Date.UTC(d.getUTCFullYear(),d.getUTCMonth()+1,0)).getUTCDate();
@@ -329,10 +368,10 @@ function finGra(){
   const tasa=ms.map(x=>x.ing?`${M[+x.m.slice(4)-1]}: ${Math.round(100*x.aho/x.ing)}%`:'').filter(Boolean).join(' · ');
   return `<div class="card"><h3>Ingresos, gastos y ahorro</h3><div class="o">Por mes, en COP. El mes en curso está incompleto.</div>${barsSvg(gr,[{k:'ing',c:PAL[1],n:'Ingresos'},{k:'gas',c:PAL[3],n:'Gastos'},{k:'aho',c:PAL[0],n:'Ahorro'}])}<div class="o">Tasa de ahorro: ${esc(tasa)}</div></div>
   <div class="card"><h3>Patrimonio</h3><div class="o">Saldo total por mes (estimado hasta que registres el Real al cierre).</div>${lineSvg([{n:'Patrimonio',c:PAL[0],pts:pat}],{label:'Patrimonio',fmt:fM})}</div>
-  <div class="card"><h3>Gastos por categoría · ${esc(c.mes)}</h3><div class="o">Neto de reintegros. Cambia de mes con las flechas de arriba.</div>${c.cats.length?hbars(c.cats.slice(0,10),PAL[3]):'<div class="o">Sin gastos registrados este mes.</div>'}</div>`;
+  <div class="card"><h3>Gastos por categoría · ${esc(mLbl(c.mes))}</h3>${mesSelHtml(false)}<div class="o">Neto de reintegros. Elige el mes arriba; las otras dos gráficas muestran todo el histórico.</div>${c.cats.length?hbars(c.cats.slice(0,10),PAL[3]):'<div class="o">Sin gastos registrados este mes.</div>'}</div>`;
 }
 function finMes(){const r=fin.res;if(!r)return '<div class="card"><div class="o">Cargando…</div></div>';
-  return `<div class="card"><h3>${esc(r.mes)}</h3><div class="o">${esc(r.sem)}</div><table><tr><th></th><th>Plan</th><th>Real</th><th>Dif.</th></tr>${r.res.slice(1).map(x=>`<tr><td style="text-align:left">${esc(x[0])}</td><td>${esc(x[1])}</td><td>${esc(x[2])}</td><td class="${String(x[3]).startsWith('-')?'neg':'pos'}">${esc(x[3])}</td></tr>`).join('')}</table></div>
+  return `<div class="card">${mesSelHtml(true)}<h3>${esc(mLbl(r.mes))}</h3><div class="o">${esc(r.sem)}</div><table><tr><th></th><th>Plan</th><th>Real</th><th>Dif.</th></tr>${r.res.slice(1).map(x=>`<tr><td style="text-align:left">${esc(x[0])}</td><td>${esc(x[1])}</td><td>${esc(x[2])}</td><td class="${String(x[3]).startsWith('-')?'neg':'pos'}">${esc(x[3])}</td></tr>`).join('')}</table></div>
   <div class="card">${r.extra.map(x=>`<div class="row"><div class="v">${esc(x[0])}</div><b>${esc(x[1])}</b></div>`).join('')}</div>`}
 function finCie(){const c=fin.cierre;if(!c)return '<div class="card"><div class="o">Cargando…</div></div>';
   return `<div class="card"><h3>Cierre ${esc(c.mes)}</h3><div class="o">Último día del mes: escribe el saldo real de cada app (USD en dólares). Se guarda al salir de la casilla. Meta: diferencia en 0 o explicada.</div>`+c.cuentas.map((a,i)=>`<div class="row" style="flex-wrap:wrap"><div class="v">${esc(a.n)}<div class="h">${esc(a.g)} · ${esc(a.m)} · esperado ${esc(a.exp)}${a.dif&&a.dif!=='-'?' · dif '+esc(a.dif):''}</div></div><input style="width:120px" type="number" inputmode="decimal" step="any" value="${esc(a.real)}" onchange="saveCierre(${i},this.value)"></div>`).join('')+'</div>'}
@@ -411,11 +450,19 @@ function cargaHtml(kg,nombre){
   const ops=CARGAS.includes(modo)?CARGAS:CARGAS.concat([modo]);
   return `<div class="cg"><select onchange="this.nextElementSibling.style.display=this.value.startsWith('kg')?'block':'none'">${ops.map(o=>`<option${o===modo?' selected':''}>${esc(o)}</option>`).join('')}</select><input type="number" inputmode="decimal" step="any" placeholder="kg" style="display:${modo.startsWith('kg')?'block':'none'}" value="${esc(num)}"></div>`}
 const defReps=obj=>{const m=String(obj).match(/×(\d+)/);return m?m[1]:''};
+let pv=null;
+const minDia=()=>G('min'+day)==='1',setMin=v=>{if(v)P('min'+day,'1');else L.removeItem('min'+day);editing.clear();extra={};drawEnt()};
+// Versión mínima = los 2 primeros ejercicios del día, 3 series cada uno
+function minPlan(pl){const all=[];pl.sesiones.forEach(s=>s.ej.forEach(e=>all.push({s,e})));const ses=[];
+  all.slice(0,2).forEach(({s,e})=>{let x=ses.find(y=>y.k===s.k&&y.nombre===s.nombre);if(!x){x={...s,ej:[]};ses.push(x)}x.ej.push({...e,series:3})});
+  return{...pl,sesiones:ses.length?ses:pl.sesiones}}
 function drawEnt(){
   if(plan.descanso){$('view').innerHTML=entSeg()+'<div class="card"><h3>Descanso 😌</h3><div class="o">Hoy no hay sesión en tu plan (viernes = descanso total).</div></div>';return}
   const fut=day>iso(new Date());
+  pv=minDia()?minPlan(plan):plan;
   let h=plan.nota?`<div class="nota">${esc(plan.nota)}</div>`:'';
-  plan.sesiones.forEach((s,si)=>{
+  if(plan.sesiones.some(x=>x.ej.length))h+=`<div class="seg" style="margin:0 0 8px"><button class="${minDia()?'':'on'}" onclick="setMin(0)">Plan completo</button><button class="${minDia()?'on':''}" onclick="setMin(1)">⏱️ Versión mínima · 15 min</button></div>`+(minDia()?'<div class="nota">Versión mínima: 2 ejercicios, 3 series cada uno. Si hoy no puedes con el plan, esto es suficiente y cuenta como sesión hecha.</div>':'<div class="o" style="margin:0 2px 8px">¿Día malo o sin tiempo? Toca «Versión mínima».</div>');
+  pv.sesiones.forEach((s,si)=>{
     h+=`<div class="ses">${esc(s.nombre)}</div>`;
     if(!s.ej.length)h+='<div class="card"><div class="o">Movilidad (cat-cow, rotación torácica, apertura de pecho, chin tuck, 90/90, foam roller) y caminata. Márcala en el checklist.</div></div>';
     s.ej.forEach((e,ei)=>{
@@ -425,7 +472,7 @@ function drawEnt(){
       h+=`<div class="card${reg?' reg':''}" id="c${si}_${ei}"><h3>${esc(e.nombre)}</h3><div class="o">${esc(e.obj)}</div><div class="prev">${esc(pt)}</div>`;
       if(reg){
         h+=hoy.map(x=>`<div class="sum">✓ Serie ${x.serie}: ${esc(pesoTxt(x.peso))}${esc(x.reps)}${x.rir!==''?' · RIR '+esc(x.rir):''}</div>`).join('')
-          +`<button class="btn2" onclick="editing.add(plan.sesiones[${si}].ej[${ei}].nombre);drawEnt()">✏️ Editar</button>`;
+          +`<button class="btn2" onclick="editing.add(pv.sesiones[${si}].ej[${ei}].nombre);drawEnt()">✏️ Editar</button>`;
       }else{
         const rl=/seg|\d+\s*s\b/.test(e.nombre+' '+e.obj)?'segundos':/lado/.test(e.obj)?'reps c/lado':'reps';
         h+=`<div class="lbl"><i></i><i>carga</i><i>${rl}</i><i>RIR</i><i>hecha</i></div>`;
@@ -438,7 +485,7 @@ function drawEnt(){
           <input type="number" inputmode="numeric" value="${esc(rp)}">
           <input type="number" inputmode="numeric" placeholder="${esc(pr.rir??'')}" value="${esc(rir)}">
           <button class="tick${cur?' on':''}" onclick="this.classList.toggle('on')">✓</button></div>`}
-        h+=fut?'':`<button class="btn2" onclick="extra[plan.sesiones[${si}].ej[${ei}].nombre]=(extra[plan.sesiones[${si}].ej[${ei}].nombre]||0)+1;editing.add(plan.sesiones[${si}].ej[${ei}].nombre);drawEnt()">+ Serie extra</button>`;
+        h+=fut?'':`<button class="btn2" onclick="extra[pv.sesiones[${si}].ej[${ei}].nombre]=(extra[pv.sesiones[${si}].ej[${ei}].nombre]||0)+1;editing.add(pv.sesiones[${si}].ej[${ei}].nombre);drawEnt()">+ Serie extra</button>`;
         h+=fut?'<div class="o">Vista previa: podrás registrar ese día.</div>':`<button class="btn" onclick="registrar(${si},${ei})">${hoy.length?'Guardar cambios':'Registrar'}</button>`;
       }
       h+='</div>'});
@@ -447,7 +494,7 @@ function drawEnt(){
 }
 document.addEventListener('input',ev=>{const row=ev.target.closest('.set');if(row)row.querySelector('.tick').classList.add('on')});
 function registrar(si,ei){
-  const s=plan.sesiones[si],e=s.ej[ei],card=$('c'+si+'_'+ei);
+  const s=pv.sesiones[si],e=s.ej[ei],card=$('c'+si+'_'+ei);
   const rows=[...card.querySelectorAll('.set')].map(row=>{const sel=row.querySelector('.cg select'),ci=row.querySelector('.cg input'),o=[...row.querySelectorAll(':scope > input')].map(i=>i.value.trim());
     const n=ci.value.trim(),sv=sel.value,v=[sv==='kg'?n:sv.startsWith('kg + ')?(n?n+' '+sv:sv.slice(5)):sv,o[0],o[1]];
     return{n:+row.dataset.n,kg:v[0],reps:v[1],rir:v[2],on:row.querySelector('.tick').classList.contains('on')}});
@@ -456,8 +503,8 @@ function registrar(si,ei){
   rows.forEach(({n,kg,reps,rir,on})=>{
     const had=sets.hoy.some(y=>y.ej===e.nombre&&Number(y.serie)===n);
     sets.hoy=sets.hoy.filter(y=>!(y.ej===e.nombre&&Number(y.serie)===n));
-    if(on&&(kg||reps||rir)){sets.hoy.push({ej:e.nombre,serie:n,peso:kg,reps,rir});enqueue({action:'setlog',date:day,ses:s.nombre,ej:e.nombre,serie:n,reps,peso:kg,rir})}
-    else if(had)enqueue({action:'setlog',date:day,ses:s.nombre,ej:e.nombre,serie:n,reps:'',peso:'',rir:''});
+    if(on&&(kg||reps||rir)){sets.hoy.push({ej:e.nombre,serie:n,peso:kg,reps,rir});enqueue({action:'setlog',date:day,ses:s.nombre+(minDia()?' (mínima)':''),ej:e.nombre,serie:n,reps,peso:kg,rir})}
+    else if(had)enqueue({action:'setlog',date:day,ses:s.nombre+(minDia()?' (mínima)':''),ej:e.nombre,serie:n,reps:'',peso:'',rir:''});
   });
   P('s'+day,JSON.stringify(sets));editing.delete(e.nombre);delete extra[e.nombre];drawEnt();
 }

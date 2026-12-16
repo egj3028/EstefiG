@@ -1,4 +1,4 @@
-// EstefiG — backend (Google Apps Script). Fase 5: checklist + entrenamiento + medidas + alimentación + finanzas + gráficas.
+// EstefiG — backend (Google Apps Script). Fase 6: checklist + entrenamiento + medidas + alimentación (+despensa) + finanzas (meses automáticos) + gráficas.
 // La clave NO va en el código: Proyecto > Configuración (engranaje) > Propiedades del script > CLAVE = tu clave.
 const TZ = 'America/Bogota';
 const EXCLUIR = null; // null = todos los eventos salen en el checklist. Ejemplo para ocultar: /Dormir/i
@@ -24,6 +24,7 @@ const H_MENU = ['Fecha', 'Comida', 'Plato', 'Con Hugo'];
 const H_COM = ['Fecha', 'Comida', 'Lo que comi', 'Registrado', 'Actualizado'];
 const H_MER = ['Semana', 'Item', 'Estado', 'Actualizado'];      // Estado: Falta | Pedido | Tengo
 const H_PREP = ['Semana', 'Orden', 'Preparacion', 'Estado', 'Actualizado']; // Estado: Pendiente | En proceso | Hecho
+const H_DES = ['Item', 'Estado', 'Llego', 'Ubicacion', 'Basico', 'Actualizado']; // Despensa (lo que tengo hoy). Estado: Tengo | Poco | Se acabó. Basico = Si → si se acaba, vuelve a Mercado como Falta
 
 function hojaN_(nombre, enc) {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
@@ -44,7 +45,7 @@ function doGet(e) {
   const p = e.parameter || {};
   const clave = PropertiesService.getScriptProperties().getProperty('CLAVE');
   if (!clave || p.key !== clave) return out_({ error: 'clave' });
-  const escribe = ['check', 'setlog', 'medida', 'comida', 'mercadoset', 'mercadoadd', 'prepset', 'finmov', 'cobro', 'cobraradd', 'pagodebo', 'cierreset', 'finedit', 'findel'].indexOf(p.action) >= 0;
+  const escribe = ['check', 'setlog', 'medida', 'comida', 'mercadoset', 'mercadoadd', 'prepset', 'despset', 'llegopedido', 'finmov', 'cobro', 'cobraradd', 'pagodebo', 'cierreset', 'finedit', 'findel'].indexOf(p.action) >= 0;
   const lock = LockService.getScriptLock();
   try {
     if (escribe) lock.waitLock(15000);
@@ -62,6 +63,10 @@ function doGet(e) {
       case 'mercadoadd': return out_(mercadoadd_(p));
       case 'prep': return out_(prep_(p.date));
       case 'prepset': return out_(prepset_(p));
+      case 'despensa': return out_(despensa_());
+      case 'despset': return out_(despset_(p));
+      case 'llegopedido': return out_(llegopedido_(p));
+      case 'finmeses': return out_(finmeses_());
       case 'entgraf': return out_(entgraf_());
       case 'findia': return out_(findia_(p.date));
       case 'finhist': return out_(finhist_());
@@ -272,6 +277,53 @@ function prepset_(p) {
   return { error: 'paso no existe' };
 }
 
+// ---------- Despensa ----------
+function despensa_() {
+  const f = hojaN_('Despensa', H_DES).getDataRange().getValues().slice(1).filter(r => String(r[0]).trim());
+  return { items: f.map(r => ({ item: String(r[0]).trim(), estado: String(r[1]) || 'Tengo', llego: r[2] === '' ? '' : f_(r[2]), ubic: String(r[3]), basico: String(r[4]).toLowerCase() === 'si' })) };
+}
+
+// Crea o actualiza un ítem; solo cambia los campos que vienen en p (estado, llego, ubic, basico = '1'/'0')
+function despset_(p) {
+  const sh = hojaN_('Despensa', H_DES), datos = sh.getDataRange().getValues(), item = String(p.item || '').trim(), ahora = ts_(p);
+  if (!item) return { ok: true };
+  log_(p, 'Despensa', item, { estado: p.estado, llego: p.llego, ubic: p.ubic, basico: p.basico });
+  let basico = p.basico === '1';
+  let hecho = false;
+  for (let i = 1; i < datos.length && !hecho; i++) {
+    if (String(datos[i][0]).trim() !== item) continue;
+    if (p.estado) sh.getRange(i + 1, 2).setValue(p.estado);
+    if (p.llego) sh.getRange(i + 1, 3).setValue(p.llego);
+    if (p.ubic !== undefined) sh.getRange(i + 1, 4).setValue(p.ubic);
+    if (p.basico !== undefined) sh.getRange(i + 1, 5).setValue(basico ? 'Si' : ''); else basico = String(datos[i][4]).toLowerCase() === 'si';
+    sh.getRange(i + 1, 6).setValue(ahora); hecho = true;
+  }
+  if (!hecho) sh.appendRow([item, p.estado || 'Tengo', p.llego || '', p.ubic || '', basico ? 'Si' : '', ahora]);
+  // Un básico que se acabó vuelve a la lista de mercado de la semana
+  if (p.estado === 'Se acabó' && basico) {
+    const hoy = Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd');
+    const sem = p.sem || semanaDe_(hojaN_('Mercado', H_MER).getDataRange().getValues().slice(1), hoy) || hoy;
+    mercadoset_({ ts: p.ts, sem, item, estado: 'Falta' });
+  }
+  return { ok: true };
+}
+
+// "Llegó el pedido": lo que estaba en Pedido de esa semana pasa a Tengo y entra a la despensa con la fecha de llegada
+function llegopedido_(p) {
+  const sh = hojaN_('Mercado', H_MER), datos = sh.getDataRange().getValues(), ahora = ts_(p);
+  const fecha = /^\d{4}-\d{2}-\d{2}$/.test(p.date || '') ? p.date : Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd');
+  let n = 0;
+  for (let i = 1; i < datos.length; i++) {
+    if (f_(datos[i][0]) === p.sem && datos[i][2] === 'Pedido') {
+      sh.getRange(i + 1, 3, 1, 2).setValues([['Tengo', ahora]]);
+      despset_({ ts: p.ts, item: String(datos[i][1]), estado: 'Tengo', llego: fecha });
+      n++;
+    }
+  }
+  log_(p, 'Mercado', p.sem + ' | llegó el pedido', n);
+  return { ok: true, n };
+}
+
 // ---------- Finanzas (Google Sheet Finanzas_Estefania) ----------
 // La app solo AGREGA filas a MOVIMIENTOS (columnas A, C..J); B (Mes) y K (COP final) son fórmulas y no se tocan.
 const FIN_ID = '1-u2CRQaqfW6duVcCS_lj97h2Al480LQfQdJ00LhJeAA';
@@ -282,7 +334,72 @@ const finTab_ = n => { const t = finSS_().getSheetByName(n); if (!t) throw 'No e
 // Ejecutar UNA vez desde el editor (aparece en el menú de funciones) para autorizar el acceso al Sheet de Finanzas.
 function autorizar() { Logger.log('Acceso OK a: ' + finSS_().getName()); }
 
+// ---- Pestañas de mes: se crean solas (copia del mes anterior) la primera vez que se necesitan; nunca de un mes futuro ----
+const MES_RE = /^\d{4}-\d{2}$/;
+const mesHoy_ = () => Utilities.formatDate(new Date(), TZ, 'yyyy-MM');
+const mesSig_ = m => { const y = Number(m.slice(0, 4)), n = Number(m.slice(5)); return n === 12 ? (y + 1) + '-01' : y + '-' + ('0' + (n + 1)).slice(-2); };
+const tabsMes_ = () => finSS_().getSheets().map(s => s.getName()).filter(n => MES_RE.test(n)).sort();
+
+function asegurarMes_(mes) {
+  const ss = finSS_();
+  if (!MES_RE.test(String(mes))) throw 'mes inválido: ' + mes;
+  if (ss.getSheetByName(mes)) return;
+  if (mes > mesHoy_()) throw 'Ese mes todavía no llega';
+  const lock = LockService.getScriptLock(); lock.waitLock(25000);
+  try {
+    const previos = tabsMes_().filter(n => n < mes);
+    if (!previos.length) throw 'No hay un mes anterior para copiar (' + mes + ')';
+    let prev = previos[previos.length - 1];
+    while (prev < mes) {
+      const sig = mesSig_(prev);
+      if (!ss.getSheetByName(sig)) crearMes_(ss, prev, sig);
+      prev = sig;
+    }
+  } finally { lock.releaseLock(); }
+}
+
+// Mismos pasos de la nota de la pestaña: copiar, renombrar AAAA-MM, cambiar B3, borrar TRM cierre, columna ok y Real al cierre
+function crearMes_(ss, prev, nuevo) {
+  const t = ss.getSheetByName(prev).copyTo(ss);
+  t.setName(nuevo);
+  t.getRange('B3').setValue(Number(nuevo.replace('-', '')));
+  t.getRange('E3').clearContent();
+  t.getRange('G16:G65').clearContent();
+  t.getRange('Q16:Q55').clearContent();
+  // HISTÓRICO: fila nueva para el mes (copia las fórmulas de la última fila)
+  const h = ss.getSheetByName('HISTÓRICO'), num = Number(nuevo.replace('-', ''));
+  if (h) {
+    const a = h.getRange(5, 1, 60, 1).getValues();
+    let ultima = 0, existe = false;
+    a.forEach((r, i) => { if (/^\d{6}$/.test(String(r[0]).trim())) { ultima = 5 + i; if (Number(r[0]) === num) existe = true; } });
+    if (ultima && !existe) {
+      h.insertRowAfter(ultima);
+      h.getRange(ultima, 1, 1, 12).copyTo(h.getRange(ultima + 1, 1, 1, 12));
+      h.getRange(ultima + 1, 1).setValue(num);
+    }
+  }
+  SpreadsheetApp.flush();
+  log_({}, 'Finanzas', 'MES CREADO ' + nuevo, 'copia de ' + prev);
+}
+
+// Para activar la creación aun sin abrir la app (opcional): ejecutar UNA vez activarCreacionAutomatica()
+function crearMesActual_() { asegurarMes_(mesHoy_()); }
+function activarCreacionAutomatica() {
+  ScriptApp.getProjectTriggers().filter(t => t.getHandlerFunction() === 'crearMesActual_').forEach(t => ScriptApp.deleteTrigger(t));
+  ScriptApp.newTrigger('crearMesActual_').timeBased().atHour(1).everyDays(1).inTimezone(TZ).create();
+}
+
+// Meses para los desplegables: tabs = tienen pestaña mensual; todos = tabs + los del histórico (nunca futuros)
+function finmeses_() {
+  try { asegurarMes_(mesHoy_()); } catch (e) {}
+  const hoy = mesHoy_(), tabs = tabsMes_().filter(m => m <= hoy);
+  let hist = [];
+  try { hist = finTab_('HISTÓRICO').getRange('A5:A60').getValues().map(r => String(r[0]).trim()).filter(x => /^\d{6}$/.test(x)).map(x => x.slice(0, 4) + '-' + x.slice(4)); } catch (e) {}
+  return { tabs, todos: Array.from(new Set(tabs.concat(hist))).filter(m => m <= hoy).sort(), hoy };
+}
+
 function finopts_(mes) {
+  try { if (mes <= mesHoy_()) asegurarMes_(mes); } catch (e) {}
   const plan = finTab_('PLAN');
   const cats = plan.getRange('A12:B61').getDisplayValues().filter(r => r[0]).map(r => ({ n: r[0], t: r[1] }));
   const cuentas = plan.getRange('A65:E104').getDisplayValues().filter(r => r[0] && r[4] !== 'No').map(r => ({ n: r[0], g: r[2], m: r[3] }));
@@ -313,8 +430,9 @@ function movs_() {
   const sh = finTab_('MOVIMIENTOS'), a = sh.getRange(5, 1, 996, 1).getValues();
   let last = 0; for (let i = 0; i < a.length; i++) if (a[i][0] !== '') last = i + 1;
   if (!last) return { filas: [] };
-  const n = Math.min(25, last), r0 = 5 + last - n, v = sh.getRange(r0, 1, n, 11).getValues();
-  return { filas: v.map((r, i) => ({ row: r0 + i, chk: movChk_(r), fecha: f_(r[0]), tipo: String(r[2]), cat: String(r[3]), detalle: String(r[4]), desde: String(r[5]), hacia: String(r[6]), usd: r[7], trm: r[8], cop: r[9], k: N_(r[10]) })).reverse() };
+  const n = Math.min(80, last), r0 = 5 + last - n, v = sh.getRange(r0, 1, n, 11).getValues();
+  // Las filas eliminadas quedan vacías: no se muestran (se toman las últimas 25 con datos)
+  return { filas: v.map((r, i) => ({ r, row: r0 + i })).filter(o => o.r[0] !== '').slice(-25).map(({ r, row }) => ({ row, chk: movChk_(r), fecha: f_(r[0]), tipo: String(r[2]), cat: String(r[3]), detalle: String(r[4]), desde: String(r[5]), hacia: String(r[6]), usd: r[7], trm: r[8], cop: r[9], k: N_(r[10]) })).reverse() };
 }
 
 // Editar / eliminar: se verifica que la fila siga siendo la misma (por si se movió algo en el Excel)
@@ -349,6 +467,7 @@ function movDel_(p) {
 }
 
 function finmes_(mes) {
+  asegurarMes_(mes);
   const t = finTab_(mes), res = t.getRange('A7:D13').getDisplayValues(), g = t.getRange('G6:H13').getDisplayValues();
   return { mes, res, sem: g[0][1], extra: g.slice(1) };
 }
@@ -402,6 +521,7 @@ function pagodebo_(p) {
 
 // Cierre de mes: columna Q ("Real al cierre") de la pestaña AAAA-MM; cuentas en J16:J55
 function cierre_(mes) {
+  asegurarMes_(mes);
   const t = finTab_(mes), d = t.getRange('J16:U55').getDisplayValues(), q = t.getRange('Q16:Q55').getValues();
   return { mes, cuentas: d.map((r, i) => r[0] === '' ? null : { n: r[0], g: r[1], m: r[2], exp: r[6], real: q[i][0], dif: r[11] }).filter(Boolean) };
 }
