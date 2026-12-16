@@ -24,6 +24,7 @@ const H_MENU = ['Fecha', 'Comida', 'Plato', 'Con Hugo'];
 const H_COM = ['Fecha', 'Comida', 'Lo que comi', 'Registrado', 'Actualizado'];
 const H_MER = ['Semana', 'Item', 'Estado', 'Actualizado'];      // Estado: Falta | Pedido | Tengo
 const H_PREP = ['Semana', 'Orden', 'Preparacion', 'Estado', 'Actualizado']; // Estado: Pendiente | En proceso | Hecho
+const H_PASOS = ['Semana', 'Paso', 'Preparacion', 'Instruccion', 'Min', 'Hecho', 'Actualizado']; // Plan de cocción de la semana, paso a paso (lo llena la skill). Hecho = Si | vacío
 const H_DES = ['Item', 'Estado', 'Llego', 'Ubicacion', 'Basico', 'Actualizado']; // Despensa (lo que tengo hoy). Estado: Tengo | Poco | Se acabó. Basico = Si → si se acaba, vuelve a Mercado como Falta
 
 function hojaN_(nombre, enc) {
@@ -45,7 +46,7 @@ function doGet(e) {
   const p = e.parameter || {};
   const clave = PropertiesService.getScriptProperties().getProperty('CLAVE');
   if (!clave || p.key !== clave) return out_({ error: 'clave' });
-  const escribe = ['check', 'setlog', 'medida', 'comida', 'mercadoset', 'mercadoadd', 'prepset', 'despset', 'llegopedido', 'finmov', 'cobro', 'cobraradd', 'pagodebo', 'cierreset', 'finedit', 'findel'].indexOf(p.action) >= 0;
+  const escribe = ['check', 'setlog', 'medida', 'comida', 'mercadoset', 'mercadoadd', 'prepset', 'pasoset', 'despset', 'llegopedido', 'finmov', 'cobro', 'cobraradd', 'pagodebo', 'cierreset', 'finedit', 'findel'].indexOf(p.action) >= 0;
   const lock = LockService.getScriptLock();
   try {
     if (escribe) lock.waitLock(15000);
@@ -63,6 +64,9 @@ function doGet(e) {
       case 'mercadoadd': return out_(mercadoadd_(p));
       case 'prep': return out_(prep_(p.date));
       case 'prepset': return out_(prepset_(p));
+      case 'prepsemanas': return out_(prepsemanas_());
+      case 'prepdet': return out_(prepdet_(p.sem));
+      case 'pasoset': return out_(pasoset_(p));
       case 'despensa': return out_(despensa_());
       case 'despset': return out_(despset_(p));
       case 'llegopedido': return out_(llegopedido_(p));
@@ -273,6 +277,33 @@ function prepset_(p) {
   log_(p, 'Prep', p.sem + ' | ' + p.orden, p.estado);
   for (let i = 1; i < datos.length; i++) {
     if (f_(datos[i][0]) === p.sem && Number(datos[i][1]) === Number(p.orden)) { sh.getRange(i + 1, 4, 1, 2).setValues([[p.estado, ts_(p)]]); return { ok: true }; }
+  }
+  return { error: 'paso no existe' };
+}
+
+// ---------- Prep meal por semana (lista de semanas + detalle paso a paso) ----------
+const siH_ = v => String(v).toLowerCase() === 'si';
+function prepsemanas_() {
+  const w = {};
+  const get = s => (w[s] = w[s] || { semana: s, preps: 0, prepsHechas: 0, pasos: 0, pasosHechos: 0, min: 0 });
+  hojaN_('Prep', H_PREP).getDataRange().getValues().slice(1).forEach(r => { const s = f_(r[0]); if (!s) return; const o = get(s); o.preps++; if (r[3] === 'Hecho') o.prepsHechas++; });
+  hojaN_('PrepPasos', H_PASOS).getDataRange().getValues().slice(1).forEach(r => { const s = f_(r[0]); if (!s) return; const o = get(s); o.pasos++; o.min += N_(r[4]); if (siH_(r[5])) o.pasosHechos++; });
+  return { hoy: Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd'), semanas: Object.keys(w).sort().reverse().map(k => w[k]) };
+}
+
+function prepdet_(sem) {
+  const preps = hojaN_('Prep', H_PREP).getDataRange().getValues().slice(1).filter(r => f_(r[0]) === sem)
+    .sort((a, b) => a[1] - b[1]).map(r => ({ orden: Number(r[1]), paso: String(r[2]), estado: r[3] || 'Pendiente' }));
+  const pasos = hojaN_('PrepPasos', H_PASOS).getDataRange().getValues().slice(1).filter(r => f_(r[0]) === sem)
+    .sort((a, b) => a[1] - b[1]).map(r => ({ n: Number(r[1]), prep: String(r[2]), texto: String(r[3]), min: N_(r[4]), hecho: siH_(r[5]) }));
+  return { semana: sem, preps, pasos };
+}
+
+function pasoset_(p) {
+  const sh = hojaN_('PrepPasos', H_PASOS), datos = sh.getDataRange().getValues();
+  log_(p, 'PrepPasos', p.sem + ' | paso ' + p.n, p.hecho);
+  for (let i = 1; i < datos.length; i++) {
+    if (f_(datos[i][0]) === p.sem && Number(datos[i][1]) === Number(p.n)) { sh.getRange(i + 1, 6, 1, 2).setValues([[p.hecho === '1' ? 'Si' : '', ts_(p)]]); return { ok: true }; }
   }
   return { error: 'paso no existe' };
 }
