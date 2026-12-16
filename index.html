@@ -137,6 +137,7 @@ async function load(){
     if(a.c&&b.c&&c.c){com={menu:a.c,mer:b.c,prep:c.c,des:okD(d.c)};mergeCom();drawCom()}
     try{com={menu:await a.fetch,mer:await b.fetch,prep:await c.fetch,des:okD(await d.fetch.catch(()=>d.c))};mergeCom();drawCom();flush()}
     catch(e){if(bad(e))return;$('msg').textContent=(a.c&&b.c&&c.c)?'Sin conexión: mostrando lo guardado':'Error: '+e}
+    if(csub==='prep')loadPrep();
   }else{
     const g=await get('m',{action:'medidas'});if(g.c){meds=g.c.filas;drawMed()}
     try{meds=(await g.fetch).filas;drawMed();flush()}catch(e){if(bad(e))return;$('msg').textContent=g.c?'Sin conexión: mostrando lo guardado':'Error: '+e}
@@ -176,9 +177,9 @@ const GUIA=`<div class="sec">Cómo usar EstefiG</div><div class="card guia">
 <details open><summary>Lo básico</summary><p>EstefiG guarda todo en tus Google Sheets (EstefiG_Datos y Finanzas_Estefania). Cada pestaña de abajo hace una cosa. Las flechas de arriba cambian el día que estás viendo, y tocar la fecha vuelve a hoy.</p>
 <p>Si no hay internet, lo que marques queda en cola (⏳) y se envía solo cuando vuelva. Si cambias de celular o cierras sesión, entra con tu URL de Apps Script y tu clave.</p></details>
 <details><summary>✅ Hoy (checklist)</summary><p>Muestra todos los eventos de tu Google Calendar de ese día. Toca uno para marcarlo como hecho; el círculo de arriba muestra el % del día.</p></details>
-<details><summary>🏋️ Entreno</summary><p>Registrar: por cada ejercicio escribe carga (kg, sin peso, banda o kg + banda), reps y RIR, marca ✓ cada serie y pulsa Registrar. En ejercicios por lado, anota las reps del lado débil. «+ Serie extra» agrega una serie. Editar corrige después. Si hoy no puedes con el plan, toca «⏱️ Versión mínima»: 2 ejercicios, 3 series cada uno (15 min), y cuenta como sesión hecha.</p><p>Progreso: gráficas por ejercicio con la meta +10% en hip thrust, sentadilla y peso muerto rumano. Con 1 o 2 sesiones se ven casi vacías; es normal.</p></details>
+<details><summary>🏋️ Entreno</summary><p>Registrar: por cada ejercicio escribe carga (kg, sin peso, banda o kg + banda), reps y RIR, marca ✓ cada serie y pulsa Registrar. En ejercicios por lado, anota las reps del lado débil. Cada sesión tiene 🔥 Calentamiento, 💪 Trabajo y 🧘 Estiramiento. «+ Serie extra» agrega una serie. Editar corrige después. Si hoy no puedes con el plan, toca «⏱️ Versión mínima»: 2 ejercicios, 3 series cada uno (15 min), y cuenta como sesión hecha.</p><p>Progreso: gráficas por ejercicio con la meta +10% en hip thrust, sentadilla y peso muerto rumano. Con 1 o 2 sesiones se ven casi vacías; es normal.</p></details>
 <details><summary>📏 Medidas</summary><p>Cada 2 semanas, domingo en ayunas, mismo punto de la cinta. Mide los dos lados en muslo, pantorrilla y brazo. En Gráficas ves cada medida en el tiempo con su meta.</p></details>
-<details><summary>🍽️ Comida</summary><p>Menú del día: toca una comida para marcarla como comida. En el desayuno elige o escribe cuál comiste. Prep: las preparaciones de la semana (Pendiente, En proceso, Hecho).</p><p><b>🛒 Mercado</b> es la lista de compras de la semana (Falta, Pedido, Tengo). Cuando llegue el pedido pulsa <b>📦 Llegó el pedido</b>: lo «Pedido» pasa a «Tengo» y entra a la <b>🥫 Despensa</b> con la fecha de hoy. En la Despensa solo cambias el estado (Tengo, Poco, Se acabó) cuando algo se gaste, sin cantidades, y puedes indicar dónde está (nevera, congelador, alacena). Con ★ marcas los básicos: si se acaban, vuelven solos a Mercado como «Falta». El menú, el mercado y el prep de cada semana los carga la skill de prep meal, que también lee tu Despensa.</p></details>
+<details><summary>🍽️ Comida</summary><p>Menú del día: toca una comida para marcarla como comida. En el desayuno elige o escribe cuál comiste. <b>🍳 Prep</b>: lista de semanas (la actual resaltada). Toca una para ver las preparaciones (Pendiente, En proceso, Hecho) y el paso a paso de cocción en orden, con tiempos; marca cada paso al hacerlo.</p><p><b>🛒 Mercado</b> es la lista de compras de la semana (Falta, Pedido, Tengo). Cuando llegue el pedido pulsa <b>📦 Llegó el pedido</b>: lo «Pedido» pasa a «Tengo» y entra a la <b>🥫 Despensa</b> con la fecha de hoy. En la Despensa solo cambias el estado (Tengo, Poco, Se acabó) cuando algo se gaste, sin cantidades, y puedes indicar dónde está (nevera, congelador, alacena). Con ★ marcas los básicos: si se acaban, vuelven solos a Mercado como «Falta». El menú, el mercado y el prep de cada semana los carga la skill de prep meal, que también lee tu Despensa.</p></details>
 <details open><summary>💰 Finanzas: registrar un movimiento</summary>
 <p>Todo se registra en <b>✍️ Registrar</b>: elige el tipo, escribe el monto, la categoría y las cuentas, y guarda. Se agrega una fila a MOVIMIENTOS de tu Excel y de ahí se calculan el mes (sale solo de la fecha), el resumen y el histórico. Si escribes directo en el Excel, no toques las columnas Mes y COP final: son fórmulas.</p>
 <table class="gt"><tr><th>Si pasó esto…</th><th>Tipo y campos</th></tr>
@@ -210,10 +211,10 @@ function mergeCom(){queue.forEach(({p})=>{
 function desUp(o){let it=com.des.items.find(x=>x.item===o.item);if(!it){it={item:o.item,estado:'Tengo',llego:'',ubic:'',basico:false};com.des.items.push(it)}
   Object.keys(o).forEach(k=>{if(o[k]!==undefined&&o[k]!==null&&o[k]!=='')it[k]=o[k]});if(o.ubic==='')it.ubic=''}
 function cacheCom(){P('cm'+day,JSON.stringify(com.menu));P('mr'+day,JSON.stringify(com.mer));P('pp'+day,JSON.stringify(com.prep));P('ds',JSON.stringify(com.des))}
-const cSub=x=>{csub=x;drawCom()};
+const cSub=x=>{csub=x;prepSem=null;drawCom();if(x==='prep')loadPrep()};
 function drawCom(){
-  const seg=segH(csub,[['menu','🍽️ Menú'],['mer','🛒 Mercado'],['des','🥫 Despensa']],'cSub');
-  $('view').innerHTML=seg+(csub==='mer'?drawMer():csub==='des'?drawDes():drawMenu());
+  const seg=segH(csub,[['menu','🍽️ Menú'],['mer','🛒 Mercado'],['des','🥫 Despensa'],['prep','🍳 Prep']],'cSub');
+  $('view').innerHTML=seg+(csub==='mer'?drawMer():csub==='des'?drawDes():csub==='prep'?drawPrep():drawMenu());
 }
 function drawMenu(){
   const m=com.menu,its=cur=m.items.slice().sort((a,b)=>ORD.indexOf(a.comida)-ORD.indexOf(b.comida));
@@ -225,9 +226,8 @@ function drawMenu(){
       <input id="dy" list="dyl" placeholder="elige o escribe" style="flex:1 1 100%;text-align:left" value="${esc(r)}"><datalist id="dyl">${ops.map(o=>`<option value="${esc(o)}">`).join('')}</datalist>
       <button class="btn2" style="margin:0" onclick="regCom('Desayuno',$('dy').value.trim())">Guardar desayuno</button></div>`}
     else h+=`<div class="row" onclick="tgl(${n})"><div class="k">${i.comida}</div><div class="v">${esc(i.plato)}${hg}</div><div class="box" style="${r?'background:var(--ok);border-color:var(--ok)':''}">${r?'✓':''}</div></div>`});
-  h+='</div><div class="sec">Prep meal'+(com.prep.semana?' · semana '+esc(com.prep.semana.slice(5)):'')+'</div><div class="card">';
-  h+=com.prep.items.length?com.prep.items.map((x,n)=>`<div class="row"><div class="v">${x.orden}. ${esc(x.paso)}</div><select class="chip ${x.estado}" aria-label="Estado del paso ${x.orden}" onchange="setEst('prep',${n},this.value)">${CIC.prep.map(o=>`<option${o===x.estado?' selected':''}>${o}</option>`).join('')}</select></div>`).join(''):'<div class="o">Sin prep cargado.</div>';
-  return h+'</div>';
+  h+='</div>';
+  return h;
 }
 function drawMer(){
   let h='<div class="sec">Mercado'+(com.mer.semana?' · semana '+esc(com.mer.semana.slice(5)):'')+'</div><div class="card">';
@@ -259,6 +259,46 @@ function addDes(){const v=$('dn').value.trim();if(!v)return;const hoy=iso(new Da
 function llegoPedido(){const n=com.mer.items.filter(x=>x.estado==='Pedido').length;if(!n||!confirm('¿Llegó el pedido? Paso '+n+' ítem(s) de «Pedido» a «Tengo» y los agrego a la despensa con la fecha de hoy.'))return;
   const hoy=iso(new Date());com.mer.items.forEach(x=>{if(x.estado==='Pedido'){x.estado='Tengo';desUp({item:x.item,estado:'Tengo',llego:hoy})}});
   cacheCom();drawCom();enqueue({action:'llegopedido',sem:com.mer.semana||day,date:hoy})}
+// ---------- Prep meal: semanas y detalle ----------
+let prepSem=null,prepL={semanas:[],hoy:''},prepD=null;
+const MESC=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
+function rangoSem(s){const a=new Date(s+'T12:00:00Z'),b=new Date(a.getTime()+6*864e5),da=a.getUTCDate(),db=b.getUTCDate(),ma=MESC[a.getUTCMonth()],mb=MESC[b.getUTCMonth()];
+  return ma===mb?`${da}–${db} ${ma}`:`${da} ${ma}–${db} ${mb}`}
+async function loadPrep(){
+  try{
+    if(!prepSem){const g=await get('ps',{action:'prepsemanas'});if(g.c&&g.c.semanas){prepL=g.c;drawCom()}
+      try{const r=await g.fetch;if(r.semanas){prepL=r;if(!prepSem&&csub==='prep')drawCom()}}catch(e){if(bad(e))return;$('msg').textContent=g.c?'Sin conexión: mostrando lo guardado':'Error: '+e}}
+    else{const sem=prepSem,g=await get('pd'+sem,{action:'prepdet',sem});if(g.c&&g.c.pasos){prepD=g.c;drawCom()}
+      try{const r=await g.fetch;if(r.pasos&&prepSem===sem){prepD=r;drawCom()}}catch(e){if(bad(e))return;$('msg').textContent=g.c?'Sin conexión: mostrando lo guardado':'Error: '+e}}
+    flush()}catch(e){}
+}
+function openSem(s){prepSem=s;prepD=null;drawCom();loadPrep()}
+function backSem(){prepSem=null;drawCom();loadPrep()}
+function mergePrep(){if(!prepD)return;queue.forEach(({p})=>{if(p.sem!==prepSem)return;
+  if(p.action==='pasoset'){const x=prepD.pasos.find(y=>y.n==p.n);if(x)x.hecho=p.hecho==='1'}
+  else if(p.action==='prepset'){const x=prepD.preps.find(y=>y.orden==p.orden);if(x)x.estado=p.estado}})}
+function drawPrep(){
+  if(!prepSem){
+    let h='<div class="sec">Prep meal por semana</div>';
+    if(!prepL.semanas.length)return h+'<div class="card"><div class="o">Aún no hay preps cargados. La skill de prep meal los carga cada semana junto con el menú y los pasos de cocción.</div></div>';
+    return h+prepL.semanas.map(w=>{const act=prepL.hoy>=w.semana&&prepL.hoy<=new Date(Date.parse(w.semana)+6*864e5).toISOString().slice(0,10),pc=w.pasos?Math.round(100*w.pasosHechos/w.pasos):(w.preps?Math.round(100*w.prepsHechas/w.preps):0);
+      return `<div class="card" onclick="openSem('${w.semana}')" style="${act?'border:2px solid var(--p)':''}"><h3>${rangoSem(w.semana)}${act?' · esta semana':''}</h3>
+      <div class="o">${w.prepsHechas} de ${w.preps} preparaciones${w.pasos?` · ${w.pasosHechos} de ${w.pasos} pasos${w.min?` · ~${w.min} min`:''}`:' · sin pasos cargados'}</div>
+      <div style="background:#fde4f1;border-radius:6px;height:6px;margin-top:6px"><div style="width:${pc}%;background:var(--ok);height:6px;border-radius:6px"></div></div></div>`}).join('');
+  }
+  let h=`<div class="seg"><button onclick="backSem()">← Semanas</button></div><div class="sec">Prep meal · ${rangoSem(prepSem)}</div>`;
+  if(!prepD)return h+'<div class="card"><div class="o">Cargando…</div></div>';
+  mergePrep();
+  h+='<div class="card"><h3>Preparaciones</h3>'+(prepD.preps.length?prepD.preps.map((x,i)=>`<div class="row"><div class="v">${x.orden}. ${esc(x.paso)}</div><select class="chip ${x.estado}" aria-label="Estado de ${esc(x.paso)}" onchange="prepEst(${i},this.value)">${CIC.prep.map(o=>`<option${o===x.estado?' selected':''}>${o}</option>`).join('')}</select></div>`).join(''):'<div class="o">Sin preparaciones.</div>')+'</div>';
+  const tot=prepD.pasos.reduce((a,x)=>a+x.min,0),rest=prepD.pasos.filter(x=>!x.hecho).reduce((a,x)=>a+x.min,0);
+  h+='<div class="card"><h3>Paso a paso</h3>';
+  if(!prepD.pasos.length)h+='<div class="o">Esta semana no tiene pasos cargados. La skill de prep meal los agrega junto con el menú.</div>';
+  else{h+=`<div class="o">${prepD.pasos.filter(x=>x.hecho).length} de ${prepD.pasos.length} pasos${tot?` · faltan ~${rest} min de ${tot}`:''}. Toca un paso para marcarlo.</div>`;
+    h+=prepD.pasos.map((x,i)=>`<div class="row" onclick="pasoTog(${i})"><div class="k" style="width:26px">${x.n}</div><div class="v" style="${x.hecho?'text-decoration:line-through;opacity:.6':''}">${esc(x.texto)}<div class="h">${x.prep?esc(x.prep):''}${x.prep&&x.min?' · ':''}${x.min?'⏱ '+x.min+' min':''}</div></div><div class="box" style="${x.hecho?'background:var(--ok);border-color:var(--ok)':''}">${x.hecho?'✓':''}</div></div>`).join('')}
+  return h+'</div>';
+}
+function prepEst(i,e){const x=prepD.preps[i];x.estado=e;P('pd'+prepSem,JSON.stringify(prepD));drawCom();enqueue({action:'prepset',sem:prepSem,orden:x.orden,estado:e})}
+function pasoTog(i){const x=prepD.pasos[i];x.hecho=!x.hecho;P('pd'+prepSem,JSON.stringify(prepD));drawCom();enqueue({action:'pasoset',sem:prepSem,n:x.n,hecho:x.hecho?'1':'0'})}
 let cur=[];function tgl(n){const i=cur[n];regCom(i.comida,com.menu.reg[i.comida]?'':i.plato)}
 function regCom(comida,texto){if(texto)com.menu.reg[comida]=texto;else delete com.menu.reg[comida];cacheCom();drawCom();enqueue({action:'comida',date:day,comida,texto})}
 function setEst(k,n,e){const x=com[k].items[n];x.estado=e;cacheCom();drawCom();
@@ -451,6 +491,23 @@ function cargaHtml(kg,nombre){
   return `<div class="cg"><select onchange="this.nextElementSibling.style.display=this.value.startsWith('kg')?'block':'none'">${ops.map(o=>`<option${o===modo?' selected':''}>${esc(o)}</option>`).join('')}</select><input type="number" inputmode="decimal" step="any" placeholder="kg" style="display:${modo.startsWith('kg')?'block':'none'}" value="${esc(num)}"></div>`}
 const defReps=obj=>{const m=String(obj).match(/×(\d+)/);return m?m[1]:''};
 let pv=null;
+// Calentamiento (5 min) y estiramiento (3 min) por sesión; la letra sale del nombre de la sesión (A., B., ...)
+const CAL_GEN='1 min de marcha rápida o saltos suaves en el puesto (subir la temperatura)',CAL_APR='Serie de aproximación del primer ejercicio: 1×8 con ~50% de la carga (no cuenta como serie)';
+const CAL={A:['Puente de glúteo con peso corporal 1×15','Bisagra de cadera sin peso (buenos días) 1×10','Caminata lateral con mini band 1×10 por lado'],
+ B:['Gato-vaca 1×8','Rotación torácica 1×6 por lado','Pull-apart con banda liviana 1×15'],
+ C:['Rodilla a la pared (movilidad de tobillo) 1×8 por lado','Sentadilla sin peso con pausa de 2 s 1×8','Puente de glúteo 1×10'],
+ D:['Puente de glúteo a una pierna 1×8 por lado','Bird-dog 1×6 por lado','Caminata lateral con mini band 1×10 por lado'],
+ E:['Círculos de brazos 1×10 por sentido','Flexiones escapulares 1×8','Pull-apart con banda liviana 1×15']};
+const EST={A:['Flexor de cadera arrodillada 30 s por lado','Isquios sentada con la pierna estirada 30 s por lado','Figura 4 (glúteo) 30 s por lado'],
+ B:['Postura del niño con alcance lateral 30 s por lado','Apertura de pecho en la pared 30 s por lado','Cuello: inclinación lateral suave 20 s por lado (sin dolor)'],
+ C:['Cuádriceps de pie 30 s por lado','Pantorrilla en la pared 30 s por lado','Aductores en mariposa 30 s'],
+ D:['Figura 4 (glúteo) 30 s por lado','Flexor de cadera arrodillada 30 s por lado','Postura del niño 30 s'],
+ E:['Pecho en el marco de la puerta 30 s por lado','Tríceps sobre la cabeza 30 s por lado','Pantorrilla en la pared 30 s por lado']};
+function secLista(tab,items,mn){const u=[...new Set(items)];return `<div class="ses" style="margin-top:14px">${tab} · ${mn}</div><div class="card"><ul style="margin:0;padding-left:18px;font-size:14px">${u.map(x=>`<li style="margin:5px 0">${esc(x)}</li>`).join('')}</ul></div>`}
+function calEst(pl,min){const ks=pl.sesiones.filter(x=>x.ej.length).map(x=>String(x.nombre).trim()[0]);
+  const cal=[CAL_GEN].concat(...ks.map(k=>(CAL[k]||[]).slice(0,min?1:3))),est=[].concat(...ks.map(k=>(EST[k]||[]).slice(0,min?1:3)));
+  if(min)cal.splice(2);else cal.push(CAL_APR);if(min)cal.push(CAL_APR);
+  return{cal,est,tc:min?'2 min':'5 min',te:min?'1–2 min':'3 min',has:ks.length>0}}
 const minDia=()=>G('min'+day)==='1',setMin=v=>{if(v)P('min'+day,'1');else L.removeItem('min'+day);editing.clear();extra={};drawEnt()};
 // Versión mínima = los 2 primeros ejercicios del día, 3 series cada uno
 function minPlan(pl){const all=[];pl.sesiones.forEach(s=>s.ej.forEach(e=>all.push({s,e})));const ses=[];
@@ -462,6 +519,8 @@ function drawEnt(){
   pv=minDia()?minPlan(plan):plan;
   let h=plan.nota?`<div class="nota">${esc(plan.nota)}</div>`:'';
   if(plan.sesiones.some(x=>x.ej.length))h+=`<div class="seg" style="margin:0 0 8px"><button class="${minDia()?'':'on'}" onclick="setMin(0)">Plan completo</button><button class="${minDia()?'on':''}" onclick="setMin(1)">⏱️ Versión mínima · 15 min</button></div>`+(minDia()?'<div class="nota">Versión mínima: 2 ejercicios, 3 series cada uno. Si hoy no puedes con el plan, esto es suficiente y cuenta como sesión hecha.</div>':'<div class="o" style="margin:0 2px 8px">¿Día malo o sin tiempo? Toca «Versión mínima».</div>');
+  const CE=calEst(pv,minDia());
+  if(CE.has)h+=secLista('🔥 1 · Calentamiento',CE.cal,CE.tc)+'<div class="ses" style="margin-top:14px">💪 2 · Trabajo</div>';
   pv.sesiones.forEach((s,si)=>{
     h+=`<div class="ses">${esc(s.nombre)}</div>`;
     if(!s.ej.length)h+='<div class="card"><div class="o">Movilidad (cat-cow, rotación torácica, apertura de pecho, chin tuck, 90/90, foam roller) y caminata. Márcala en el checklist.</div></div>';
@@ -490,6 +549,7 @@ function drawEnt(){
       }
       h+='</div>'});
   });
+  if(CE.has)h+=secLista('🧘 3 · Estiramiento',CE.est,CE.te)+'<div class="o" style="margin:4px 14px 10px">Estiramiento estático, sin rebotes y sin dolor; es para soltar y ganar rango, no previene las agujetas (Cochrane 2011).</div>';
   $('view').innerHTML=entSeg()+h;
 }
 document.addEventListener('input',ev=>{const row=ev.target.closest('.set');if(row)row.querySelector('.tick').classList.add('on')});
