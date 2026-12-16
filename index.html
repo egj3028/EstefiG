@@ -161,8 +161,8 @@ function drawIni(){
   const I=ini,r=[];
   const its=I.hoy?(I.hoy.items||I.hoy):null;
   if(its){const n=its.filter(i=>i.hecho).length;r.push(['hoy','✅','Checklist',`${n} de ${its.length} actividades`,its.length?Math.round(100*n/its.length):0])}else r.push(['hoy','✅','Checklist','—',null]);
-  if(I.plan&&I.sets){const pl=I.plan;if(pl.descanso)r.push(['ent','🏋️','Entreno','Descanso programado',null]);
-    else{const tot=pl.sesiones.reduce((a,s)=>a+s.ej.reduce((b,e)=>b+e.series,0),0),n=(I.sets.hoy||[]).length;r.push(['ent','🏋️','Entreno',`${pl.sesiones.map(s=>s.nombre.split('.')[0]).join(' + ')} · ${n} serie(s) registradas${tot?' de '+tot+' planeadas':''}`,tot?Math.min(100,Math.round(100*n/tot)):null])}}
+  if(I.plan&&I.sets){const pl=G('min'+day)==='1'&&!I.plan.descanso?minPlan(I.plan):I.plan;if(pl.descanso)r.push(['ent','🏋️','Entreno','Descanso programado',null]);
+    else{const tot=pl.sesiones.reduce((a,s)=>a+s.ej.reduce((b,e)=>b+e.series,0),0),n=(I.sets.hoy||[]).length;r.push(['ent','🏋️','Entreno',`${pl.sesiones.map(s=>s.nombre.split('.')[0]).join(' + ')}${pl===I.plan?'':' (mínima)'} · ${n} serie(s) registradas${tot?' de '+tot+' planeadas':''}`,tot?Math.min(100,Math.round(100*n/tot)):null])}}
   else r.push(['ent','🏋️','Entreno','—',null]);
   if(I.menu){const its2=I.menu.items||[],n=its2.filter(x=>(I.menu.reg||{})[x.comida]).length;r.push(['com','🍽️','Comida',its2.length?`${n} de ${its2.length} comidas marcadas`:'Sin menú cargado para este día',its2.length?Math.round(100*n/its2.length):null])}else r.push(['com','🍽️','Comida','—',null]);
   if(I.fd){const f=I.fd.filas||[],s=t=>f.filter(x=>x.tipo===t).reduce((a,x)=>a+x.cop,0);
@@ -176,7 +176,7 @@ const GUIA=`<div class="sec">Cómo usar EstefiG</div><div class="card guia">
 <details open><summary>Lo básico</summary><p>EstefiG guarda todo en tus Google Sheets (EstefiG_Datos y Finanzas_Estefania). Cada pestaña de abajo hace una cosa. Las flechas de arriba cambian el día que estás viendo, y tocar la fecha vuelve a hoy.</p>
 <p>Si no hay internet, lo que marques queda en cola (⏳) y se envía solo cuando vuelva. Si cambias de celular o cierras sesión, entra con tu URL de Apps Script y tu clave.</p></details>
 <details><summary>✅ Hoy (checklist)</summary><p>Muestra todos los eventos de tu Google Calendar de ese día. Toca uno para marcarlo como hecho; el círculo de arriba muestra el % del día.</p></details>
-<details><summary>🏋️ Entreno</summary><p>Registrar: por cada ejercicio escribe carga (kg, sin peso, banda o kg + banda), reps y RIR, marca ✓ cada serie y pulsa Registrar. En ejercicios por lado, anota las reps del lado débil. «+ Serie extra» agrega una serie. Editar corrige después.</p><p>Progreso: gráficas por ejercicio con la meta +10% en hip thrust, sentadilla y peso muerto rumano. Con 1 o 2 sesiones se ven casi vacías; es normal.</p></details>
+<details><summary>🏋️ Entreno</summary><p>Registrar: por cada ejercicio escribe carga (kg, sin peso, banda o kg + banda), reps y RIR, marca ✓ cada serie y pulsa Registrar. En ejercicios por lado, anota las reps del lado débil. «+ Serie extra» agrega una serie. Editar corrige después. Si hoy no puedes con el plan, toca «⏱️ Versión mínima»: 2 ejercicios, 3 series cada uno (15 min), y cuenta como sesión hecha.</p><p>Progreso: gráficas por ejercicio con la meta +10% en hip thrust, sentadilla y peso muerto rumano. Con 1 o 2 sesiones se ven casi vacías; es normal.</p></details>
 <details><summary>📏 Medidas</summary><p>Cada 2 semanas, domingo en ayunas, mismo punto de la cinta. Mide los dos lados en muslo, pantorrilla y brazo. En Gráficas ves cada medida en el tiempo con su meta.</p></details>
 <details><summary>🍽️ Comida</summary><p>Menú del día: toca una comida para marcarla como comida. En el desayuno elige o escribe cuál comiste. Prep: las preparaciones de la semana (Pendiente, En proceso, Hecho).</p><p><b>🛒 Mercado</b> es la lista de compras de la semana (Falta, Pedido, Tengo). Cuando llegue el pedido pulsa <b>📦 Llegó el pedido</b>: lo «Pedido» pasa a «Tengo» y entra a la <b>🥫 Despensa</b> con la fecha de hoy. En la Despensa solo cambias el estado (Tengo, Poco, Se acabó) cuando algo se gaste, sin cantidades, y puedes indicar dónde está (nevera, congelador, alacena). Con ★ marcas los básicos: si se acaban, vuelven solos a Mercado como «Falta». El menú, el mercado y el prep de cada semana los carga la skill de prep meal, que también lee tu Despensa.</p></details>
 <details open><summary>💰 Finanzas: registrar un movimiento</summary>
@@ -450,11 +450,19 @@ function cargaHtml(kg,nombre){
   const ops=CARGAS.includes(modo)?CARGAS:CARGAS.concat([modo]);
   return `<div class="cg"><select onchange="this.nextElementSibling.style.display=this.value.startsWith('kg')?'block':'none'">${ops.map(o=>`<option${o===modo?' selected':''}>${esc(o)}</option>`).join('')}</select><input type="number" inputmode="decimal" step="any" placeholder="kg" style="display:${modo.startsWith('kg')?'block':'none'}" value="${esc(num)}"></div>`}
 const defReps=obj=>{const m=String(obj).match(/×(\d+)/);return m?m[1]:''};
+let pv=null;
+const minDia=()=>G('min'+day)==='1',setMin=v=>{if(v)P('min'+day,'1');else L.removeItem('min'+day);editing.clear();extra={};drawEnt()};
+// Versión mínima = los 2 primeros ejercicios del día, 3 series cada uno
+function minPlan(pl){const all=[];pl.sesiones.forEach(s=>s.ej.forEach(e=>all.push({s,e})));const ses=[];
+  all.slice(0,2).forEach(({s,e})=>{let x=ses.find(y=>y.k===s.k&&y.nombre===s.nombre);if(!x){x={...s,ej:[]};ses.push(x)}x.ej.push({...e,series:3})});
+  return{...pl,sesiones:ses.length?ses:pl.sesiones}}
 function drawEnt(){
   if(plan.descanso){$('view').innerHTML=entSeg()+'<div class="card"><h3>Descanso 😌</h3><div class="o">Hoy no hay sesión en tu plan (viernes = descanso total).</div></div>';return}
   const fut=day>iso(new Date());
+  pv=minDia()?minPlan(plan):plan;
   let h=plan.nota?`<div class="nota">${esc(plan.nota)}</div>`:'';
-  plan.sesiones.forEach((s,si)=>{
+  if(plan.sesiones.some(x=>x.ej.length))h+=`<div class="seg" style="margin:0 0 8px"><button class="${minDia()?'':'on'}" onclick="setMin(0)">Plan completo</button><button class="${minDia()?'on':''}" onclick="setMin(1)">⏱️ Versión mínima · 15 min</button></div>`+(minDia()?'<div class="nota">Versión mínima: 2 ejercicios, 3 series cada uno. Si hoy no puedes con el plan, esto es suficiente y cuenta como sesión hecha.</div>':'<div class="o" style="margin:0 2px 8px">¿Día malo o sin tiempo? Toca «Versión mínima».</div>');
+  pv.sesiones.forEach((s,si)=>{
     h+=`<div class="ses">${esc(s.nombre)}</div>`;
     if(!s.ej.length)h+='<div class="card"><div class="o">Movilidad (cat-cow, rotación torácica, apertura de pecho, chin tuck, 90/90, foam roller) y caminata. Márcala en el checklist.</div></div>';
     s.ej.forEach((e,ei)=>{
@@ -464,7 +472,7 @@ function drawEnt(){
       h+=`<div class="card${reg?' reg':''}" id="c${si}_${ei}"><h3>${esc(e.nombre)}</h3><div class="o">${esc(e.obj)}</div><div class="prev">${esc(pt)}</div>`;
       if(reg){
         h+=hoy.map(x=>`<div class="sum">✓ Serie ${x.serie}: ${esc(pesoTxt(x.peso))}${esc(x.reps)}${x.rir!==''?' · RIR '+esc(x.rir):''}</div>`).join('')
-          +`<button class="btn2" onclick="editing.add(plan.sesiones[${si}].ej[${ei}].nombre);drawEnt()">✏️ Editar</button>`;
+          +`<button class="btn2" onclick="editing.add(pv.sesiones[${si}].ej[${ei}].nombre);drawEnt()">✏️ Editar</button>`;
       }else{
         const rl=/seg|\d+\s*s\b/.test(e.nombre+' '+e.obj)?'segundos':/lado/.test(e.obj)?'reps c/lado':'reps';
         h+=`<div class="lbl"><i></i><i>carga</i><i>${rl}</i><i>RIR</i><i>hecha</i></div>`;
@@ -477,7 +485,7 @@ function drawEnt(){
           <input type="number" inputmode="numeric" value="${esc(rp)}">
           <input type="number" inputmode="numeric" placeholder="${esc(pr.rir??'')}" value="${esc(rir)}">
           <button class="tick${cur?' on':''}" onclick="this.classList.toggle('on')">✓</button></div>`}
-        h+=fut?'':`<button class="btn2" onclick="extra[plan.sesiones[${si}].ej[${ei}].nombre]=(extra[plan.sesiones[${si}].ej[${ei}].nombre]||0)+1;editing.add(plan.sesiones[${si}].ej[${ei}].nombre);drawEnt()">+ Serie extra</button>`;
+        h+=fut?'':`<button class="btn2" onclick="extra[pv.sesiones[${si}].ej[${ei}].nombre]=(extra[pv.sesiones[${si}].ej[${ei}].nombre]||0)+1;editing.add(pv.sesiones[${si}].ej[${ei}].nombre);drawEnt()">+ Serie extra</button>`;
         h+=fut?'<div class="o">Vista previa: podrás registrar ese día.</div>':`<button class="btn" onclick="registrar(${si},${ei})">${hoy.length?'Guardar cambios':'Registrar'}</button>`;
       }
       h+='</div>'});
@@ -486,7 +494,7 @@ function drawEnt(){
 }
 document.addEventListener('input',ev=>{const row=ev.target.closest('.set');if(row)row.querySelector('.tick').classList.add('on')});
 function registrar(si,ei){
-  const s=plan.sesiones[si],e=s.ej[ei],card=$('c'+si+'_'+ei);
+  const s=pv.sesiones[si],e=s.ej[ei],card=$('c'+si+'_'+ei);
   const rows=[...card.querySelectorAll('.set')].map(row=>{const sel=row.querySelector('.cg select'),ci=row.querySelector('.cg input'),o=[...row.querySelectorAll(':scope > input')].map(i=>i.value.trim());
     const n=ci.value.trim(),sv=sel.value,v=[sv==='kg'?n:sv.startsWith('kg + ')?(n?n+' '+sv:sv.slice(5)):sv,o[0],o[1]];
     return{n:+row.dataset.n,kg:v[0],reps:v[1],rir:v[2],on:row.querySelector('.tick').classList.contains('on')}});
@@ -495,8 +503,8 @@ function registrar(si,ei){
   rows.forEach(({n,kg,reps,rir,on})=>{
     const had=sets.hoy.some(y=>y.ej===e.nombre&&Number(y.serie)===n);
     sets.hoy=sets.hoy.filter(y=>!(y.ej===e.nombre&&Number(y.serie)===n));
-    if(on&&(kg||reps||rir)){sets.hoy.push({ej:e.nombre,serie:n,peso:kg,reps,rir});enqueue({action:'setlog',date:day,ses:s.nombre,ej:e.nombre,serie:n,reps,peso:kg,rir})}
-    else if(had)enqueue({action:'setlog',date:day,ses:s.nombre,ej:e.nombre,serie:n,reps:'',peso:'',rir:''});
+    if(on&&(kg||reps||rir)){sets.hoy.push({ej:e.nombre,serie:n,peso:kg,reps,rir});enqueue({action:'setlog',date:day,ses:s.nombre+(minDia()?' (mínima)':''),ej:e.nombre,serie:n,reps,peso:kg,rir})}
+    else if(had)enqueue({action:'setlog',date:day,ses:s.nombre+(minDia()?' (mínima)':''),ej:e.nombre,serie:n,reps:'',peso:'',rir:''});
   });
   P('s'+day,JSON.stringify(sets));editing.delete(e.nombre);delete extra[e.nombre];drawEnt();
 }
