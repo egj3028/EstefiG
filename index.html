@@ -201,7 +201,7 @@ const GUIA=`<div class="sec">Cómo usar EstefiG</div><div class="card guia">
 <p><b>Límites</b>: la app no se conecta con tus bancos, así que cada movimiento lo escribes tú. Solo puedes editar o eliminar los últimos 25 movimientos; para uno más viejo, hazlo en el Excel. Revisa «Últimos movimientos» antes de repetir un registro.</p></details>
 <details><summary>Si algo falla</summary><p>«Clave incorrecta»: revisa mayúsculas, o usa el ojito 👁️. Error en Mes o Cierre: ese mes no tiene pestaña en el Excel (solo se crean desde el último mes que existe). Pestaña que no actualiza: cierra la app del todo y ábrela. Cambios nuevos en el código: pegar Code.gs en Apps Script y crear Nueva versión.</p></details></div>`;
 // ---------- Alimentación ----------
-const CIC={mer:['Falta','Pedido','Tengo'],prep:['Pendiente','En proceso','Hecho']},ORD=['Desayuno','Almuerzo','Cena','Snack'];
+const CIC={mer:['Falta','Pedido','Tengo'],prep:['Pendiente','En proceso','Hecho']},ORD=['Desayuno','Snack mañana','Almuerzo','Snack','Cena'];
 function mergeCom(){queue.forEach(({p})=>{
   if(p.action==='comida'&&p.date===day){if(p.texto)com.menu.reg[p.comida]=p.texto;else delete com.menu.reg[p.comida]}
   else if(p.action==='mercadoset'||p.action==='mercadoadd'){const it=com.mer.items.find(x=>x.item===p.item);if(it)it.estado=p.estado;else if(p.item)com.mer.items.push({item:p.item,estado:p.estado||'Falta'})}
@@ -240,8 +240,10 @@ function drawMer(){
 }
 const UBIC=['','Nevera','Congelador','Alacena'],EDES=['Tengo','Poco','Se acabó'];
 function diasDesde(f){if(!f)return null;return Math.max(0,Math.round((Date.parse(iso(new Date()))-Date.parse(f))/864e5))}
+// Orden: lo más antiguo primero; sin fecha y sin ★ = ya lo tenías (primero); sin fecha y ★ = básico de larga duración (al final)
+const dk=x=>x.llego||(x.basico?'9':'0');
 function drawDes(){
-  const its=com.des.items.map((x,i)=>({...x,i})).sort((a,b)=>(a.estado==='Se acabó')-(b.estado==='Se acabó')||(a.llego||'9').localeCompare(b.llego||'9')||a.item.localeCompare(b.item));
+  const its=com.des.items.map((x,i)=>({...x,i})).sort((a,b)=>(a.estado==='Se acabó')-(b.estado==='Se acabó')||dk(a).localeCompare(dk(b))||a.item.localeCompare(b.item));
   let h='<div class="sec">Despensa · lo que tengo hoy</div><div class="card"><div class="o">Lo más antiguo sale primero. Solo toca el estado cuando algo se esté acabando o se acabe; no hay cantidades. ★ = básico: si se acaba, vuelve solo a Mercado como «Falta».</div>';
   h+=its.length?its.map(x=>{const d=diasDesde(x.llego);
     return `<div class="row" style="flex-wrap:wrap;gap:6px"><div class="v">${esc(x.item)}<div class="h">${d===null?'sin fecha':d===0?'llegó hoy':'hace '+d+' d'}</div></div>
