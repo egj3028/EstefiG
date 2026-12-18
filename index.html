@@ -221,10 +221,11 @@ function drawMenu(){
   let h='<div class="sec">Menú del día</div><div class="card">';
   if(!its.length)h+='<div class="o">No hay menú cargado para este día (se llena cada semana con la skill de prep meal).</div>';
   its.forEach((i,n)=>{const r=m.reg[i.comida]||'',hg=i.hugo?'<span class="hugo">con Hugo</span>':'';
-    if(i.comida==='Desayuno'){const ops=i.plato.split(' / ');
-      h+=`<div class="row" style="flex-wrap:wrap"><div class="k">Desayuno</div><div class="v">${r?'✓ '+esc(r):'<span class="o">¿Cuál comiste?</span>'}</div>
-      <input id="dy" list="dyl" placeholder="elige o escribe" style="flex:1 1 100%;text-align:left" value="${esc(r)}"><datalist id="dyl">${ops.map(o=>`<option value="${esc(o)}">`).join('')}</datalist>
-      <button class="btn2" style="margin:0" onclick="regCom('Desayuno',$('dy').value.trim())">Guardar desayuno</button></div>`}
+    if(i.comida==='Desayuno'){dyOps=i.plato.split(/\s*\/\s*/).filter(Boolean);const otro=r&&!dyOps.includes(r);
+      h+=`<div class="row" style="flex-wrap:wrap"><div class="k">Desayuno</div><div class="v">${r?'✓ '+esc(r):'<span class="o">¿Cuál comiste? Toca una opción</span>'}</div>
+      <div style="flex:1 1 100%;display:flex;flex-direction:column;gap:6px;margin-top:6px">${dyOps.map((o,k)=>`<button class="btn2" style="margin:0;text-align:left;${o===r?'background:var(--ok);border-color:var(--ok);color:#fff':''}" onclick="dyPick(${k})">${o===r?'✓ ':''}${esc(o)}</button>`).join('')}</div>
+      <input id="dy" placeholder="Otro (escribe qué comiste)" style="flex:1 1 100%;text-align:left;margin-top:6px" value="${otro?esc(r):''}">
+      <button class="btn2" style="margin:0" onclick="regCom('Desayuno',$('dy').value.trim())">Guardar otro</button></div>`}
     else h+=`<div class="row" onclick="tgl(${n})"><div class="k">${i.comida}</div><div class="v">${esc(i.plato)}${hg}</div><div class="box" style="${r?'background:var(--ok);border-color:var(--ok)':''}">${r?'✓':''}</div></div>`});
   h+='</div>';
   return h;
@@ -301,6 +302,7 @@ function drawPrep(){
 }
 function prepEst(i,e){const x=prepD.preps[i];x.estado=e;P('pd'+prepSem,JSON.stringify(prepD));drawCom();enqueue({action:'prepset',sem:prepSem,orden:x.orden,estado:e})}
 function pasoTog(i){const x=prepD.pasos[i];x.hecho=!x.hecho;P('pd'+prepSem,JSON.stringify(prepD));drawCom();enqueue({action:'pasoset',sem:prepSem,n:x.n,hecho:x.hecho?'1':'0'})}
+let dyOps=[];function dyPick(k){const o=dyOps[k];regCom('Desayuno',com.menu.reg.Desayuno===o?'':o)}
 let cur=[];function tgl(n){const i=cur[n];regCom(i.comida,com.menu.reg[i.comida]?'':i.plato)}
 function regCom(comida,texto){if(texto)com.menu.reg[comida]=texto;else delete com.menu.reg[comida];cacheCom();drawCom();enqueue({action:'comida',date:day,comida,texto})}
 function setEst(k,n,e){const x=com[k].items[n];x.estado=e;cacheCom();drawCom();
