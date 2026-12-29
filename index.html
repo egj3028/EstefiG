@@ -36,6 +36,7 @@ input{width:100%;padding:10px 6px;border:1px solid #f5bcd9;border-radius:10px;fo
 .prev{font-size:12px;color:var(--mu);margin-bottom:8px}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.grid label{font-size:12px;color:var(--mu)}
 .btn{background:var(--p);color:#fff;border:0;padding:12px 20px;border-radius:12px;font-size:16px;width:100%;margin-top:10px}
+.btn2:disabled{opacity:.4}
 .btn2{background:none;border:1px solid var(--p);color:var(--p);border-radius:10px;padding:8px 14px;margin-top:8px;font-size:14px}
 table{width:100%;border-collapse:collapse;font-size:12px}td,th{padding:6px 4px;border-bottom:1px solid #eee;text-align:center}
 #cfg{display:none;padding:28px 20px}#cfg h1{color:var(--p);font-size:26px;text-transform:none}
@@ -177,7 +178,7 @@ const GUIA=`<div class="sec">Cómo usar EstefiG</div><div class="card guia">
 <details open><summary>Lo básico</summary><p>EstefiG guarda todo en tus Google Sheets (EstefiG_Datos y Finanzas_Estefania). Cada pestaña de abajo hace una cosa. Las flechas de arriba cambian el día que estás viendo, y tocar la fecha vuelve a hoy.</p>
 <p>Si no hay internet, lo que marques queda en cola (⏳) y se envía solo cuando vuelva. Si cambias de celular o cierras sesión, entra con tu URL de Apps Script y tu clave.</p></details>
 <details><summary>✅ Hoy (checklist)</summary><p>Muestra todos los eventos de tu Google Calendar de ese día. Toca uno para marcarlo como hecho; el círculo de arriba muestra el % del día.</p></details>
-<details><summary>🏋️ Entreno</summary><p>Registrar: por cada ejercicio escribe carga (kg, sin peso, banda o kg + banda), reps y RIR, marca ✓ cada serie y pulsa Registrar. En ejercicios por lado, anota las reps del lado débil. Cada sesión tiene 🔥 Calentamiento, 💪 Trabajo y 🧘 Estiramiento. «+ Serie extra» agrega una serie. Editar corrige después. Si hoy no puedes con el plan, toca «⏱️ Versión mínima»: 2 ejercicios, 3 series cada uno (15 min), y cuenta como sesión hecha.</p><p>Progreso: gráficas por ejercicio con la meta +10% en hip thrust, sentadilla y peso muerto rumano. Con 1 o 2 sesiones se ven casi vacías; es normal.</p></details>
+<details><summary>🏋️ Entreno</summary><p>Registrar: por cada ejercicio escribe carga (kg, sin peso, banda o kg + banda), reps y RIR, marca ✓ cada serie y pulsa Registrar. En ejercicios por lado, anota las reps del lado débil. Cada sesión tiene 🔥 Calentamiento, 💪 Trabajo y 🧘 Estiramiento. «+ Serie extra» agrega una serie y «− Quitar serie extra» la quita si fue por error (solo las que aún no has registrado). Editar corrige después. Si hoy no puedes con el plan, toca «⏱️ Versión mínima»: 2 ejercicios, 3 series cada uno (15 min), y cuenta como sesión hecha.</p><p>Progreso: gráficas por ejercicio con la meta +10% en hip thrust, sentadilla y peso muerto rumano. Con 1 o 2 sesiones se ven casi vacías; es normal.</p></details>
 <details><summary>📏 Medidas</summary><p>Cada 2 semanas, domingo en ayunas, mismo punto de la cinta. Mide los dos lados en muslo, pantorrilla y brazo. En Gráficas ves cada medida en el tiempo con su meta.</p></details>
 <details><summary>🍽️ Comida</summary><p>Menú del día: toca una comida para marcarla como comida. En el desayuno elige o escribe cuál comiste. <b>🍳 Prep</b>: lista de semanas (la actual resaltada). Toca una para ver las preparaciones (Pendiente, En proceso, Hecho) y el paso a paso de cocción en orden, con tiempos; marca cada paso al hacerlo.</p><p><b>🛒 Mercado</b> es la lista de compras de la semana (Falta, Pedido, Tengo). Cuando llegue el pedido pulsa <b>📦 Llegó el pedido</b>: lo «Pedido» pasa a «Tengo» y entra a la <b>🥫 Despensa</b> con la fecha de hoy. En la Despensa solo cambias el estado (Tengo, Poco, Se acabó) cuando algo se gaste, sin cantidades, y puedes indicar dónde está (nevera, congelador, alacena). Con ★ marcas los básicos: si se acaban, vuelven solos a Mercado como «Falta». El menú, el mercado y el prep de cada semana los carga la skill de prep meal, que también lee tu Despensa.</p></details>
 <details open><summary>💰 Finanzas: registrar un movimiento</summary>
@@ -548,7 +549,7 @@ function drawEnt(){
           <input type="number" inputmode="numeric" value="${esc(rp)}">
           <input type="number" inputmode="numeric" placeholder="${esc(pr.rir??'')}" value="${esc(rir)}">
           <button class="tick${cur?' on':''}" onclick="this.classList.toggle('on')">✓</button></div>`}
-        h+=fut?'':`<button class="btn2" onclick="extra[pv.sesiones[${si}].ej[${ei}].nombre]=(extra[pv.sesiones[${si}].ej[${ei}].nombre]||0)+1;editing.add(pv.sesiones[${si}].ej[${ei}].nombre);drawEnt()">+ Serie extra</button>`;
+        h+=fut?'':`<div style="display:flex;gap:8px"><button class="btn2" style="flex:1"${(extra[e.nombre]||0)>0?'':' disabled'} onclick="chgExtra(${si},${ei},-1)">− Quitar serie extra</button><button class="btn2" style="flex:1" onclick="chgExtra(${si},${ei},1)">+ Serie extra</button></div>`;
         h+=fut?'<div class="o">Vista previa: podrás registrar ese día.</div>':`<button class="btn" onclick="registrar(${si},${ei})">${hoy.length?'Guardar cambios':'Registrar'}</button>`;
       }
       h+='</div>'});
@@ -557,6 +558,7 @@ function drawEnt(){
   $('view').innerHTML=entSeg()+h;
 }
 document.addEventListener('input',ev=>{const row=ev.target.closest('.set');if(row)row.querySelector('.tick').classList.add('on')});
+function chgExtra(si,ei,d){const n=pv.sesiones[si].ej[ei].nombre;extra[n]=Math.max(0,(extra[n]||0)+d);editing.add(n);drawEnt()}
 function registrar(si,ei){
   const s=pv.sesiones[si],e=s.ej[ei],card=$('c'+si+'_'+ei);
   const rows=[...card.querySelectorAll('.set')].map(row=>{const sel=row.querySelector('.cg select'),ci=row.querySelector('.cg input'),o=[...row.querySelectorAll(':scope > input')].map(i=>i.value.trim());
