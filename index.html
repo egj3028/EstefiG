@@ -87,13 +87,14 @@ const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&g
 let com={menu:{items:[],reg:{}},mer:{semana:'',items:[]},prep:{semana:'',items:[]},des:{items:[]}},csub='menu',fmes=null,day=iso(new Date()),tab='ini',items=[],plan=null,sets={hoy:[],prev:{}},meds=[],editing=new Set(),extra={},busy=false;
 let queue=JSON.parse(G('q')||'[]').map(x=>x.p?x:{p:{action:'check',date:x.date,id:x.id,title:x.title,done:x.done?1:0}});
 function iso(d){return new Date(d.getTime()-5*3600e3).toISOString().slice(0,10)} // America/Bogota (UTC-5)
-function api(p){return fetch(G('url')+'?'+new URLSearchParams({key:G('clave'),...p})).then(r=>r.json())}
+const post=(u,p)=>fetch(u,{method:'POST',body:new URLSearchParams(p)}).then(r=>r.json()); // POST: la clave no queda en la URL
+function api(p){return post(G('url'),{key:G('clave'),...p})}
 function showLogin(m){$('cfgmsg').textContent=m||'';$('u').value=G('url')||'';$('urlbox').style.display=G('url')?'none':'block';$('cfg').style.display='block';$('app').style.display='none'}
 async function login(){
   const u=($('u').value||G('url')||'').trim(),k=$('k').value.trim();
   if(!u||!k){$('cfgmsg').textContent='Escribe la URL y la clave.';return}
   $('cfgmsg').textContent='Verificando…';
-  try{const r=await fetch(u+'?'+new URLSearchParams({key:k,action:'plan'})).then(r=>r.json());
+  try{const r=await post(u,{key:k,action:'plan'});
     if(r.error==='clave'){$('cfgmsg').textContent='Clave incorrecta (escribiste '+k.length+' caracteres). Revisa mayúsculas y símbolos.';return}
     if(r.error)throw r.error;
     P('url',u);P('clave',k);$('k').value='';$('cfgmsg').textContent='';showApp()}
