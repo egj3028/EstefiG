@@ -42,7 +42,11 @@ const f_ = v => v instanceof Date ? Utilities.formatDate(v, TZ, 'yyyy-MM-dd') : 
 const num_ = v => (v === '' || v == null) ? '' : Number(v);
 const val_ = v => (v === '' || v == null) ? '' : (isNaN(Number(v)) ? String(v) : Number(v)); // kg o nombre de banda
 
-function doGet(e) {
+// La clave ya no viaja en la URL: la app envía todo por POST (form-urlencoded). GET queda desactivado.
+function doGet(e) { return out_({ error: 'usa POST' }); }
+function doPost(e) { return handle_(e); }
+
+function handle_(e) {
   const p = e.parameter || {};
   const clave = PropertiesService.getScriptProperties().getProperty('CLAVE');
   if (!clave || p.key !== clave) return out_({ error: 'clave' });
